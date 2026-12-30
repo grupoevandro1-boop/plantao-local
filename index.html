@@ -118,6 +118,22 @@ form.busca{order:1;flex-basis:300px;max-width:400px}#gps{order:2}
 nav{position:sticky;top:16px;left:auto;right:auto;bottom:auto;flex-direction:column;justify-content:start;border-radius:24px}
 nav button{flex-direction:row;gap:10px;font-size:.92rem;padding:11px 10px}
 .tile.grande{min-height:360px}.tile.grande b{font-size:2rem}}
+/* Tarja de notícias */
+.ticker{display:block;background:#111114;color:#fff;padding:0;margin-top:12px;border-block:1px solid #ffffff1f}
+.ticker .w{display:flex;align-items:stretch;max-width:none;padding-inline:env(safe-area-inset-left,0px) env(safe-area-inset-right,0px)}
+#ticker{gap:0;font-size:.9rem}#ticker::before{content:none}
+.tlabel{flex:0 0 auto;display:flex;align-items:center;gap:7px;background:linear-gradient(135deg,#f43f5e,#be123c);padding:11px 18px 11px 14px;font-weight:800;font-size:.72rem;letter-spacing:.09em;clip-path:polygon(0 0,100% 0,calc(100% - 9px) 100%,0 100%)}
+.tlabel::before{content:"";width:7px;height:7px;border-radius:50%;background:#fff;animation:pisca 1.4s ease-in-out infinite}
+.tjan{flex:1;min-width:0;overflow:hidden;display:flex;align-items:center}
+.ttrilho{display:flex;width:max-content;animation:corre var(--dur,60s) linear infinite}
+.ttrilho>div{display:flex}
+.titem{display:flex;align-items:center;gap:8px;white-space:nowrap;color:#fff;text-decoration:none;font-weight:600;padding-inline:16px;border-right:1px solid #ffffff2b}
+.titem small{color:#fda4af;font-size:.68rem;font-weight:800;letter-spacing:.07em;text-transform:uppercase}
+.tpausa{flex:0 0 auto;border:0;border-radius:0;background:none;color:#fff;padding:0 14px;font-size:.75rem}
+.ticker:hover .ttrilho,.ticker:focus-within .ttrilho,.ticker.parada .ttrilho{animation-play-state:paused}
+@keyframes corre{to{transform:translateX(-50%)}}
+@keyframes pisca{50%{opacity:.25}}
+@media(prefers-reduced-motion:reduce){.ttrilho,.tlabel::before{animation:none}.tjan{overflow-x:auto}.ttrilho>div[aria-hidden],.tpausa{display:none}}
 </style>
 </head>
 <body>
@@ -208,7 +224,7 @@ function render(){const v=$("#view");v.textContent="";
  $("#hoje").replaceChildren(new Date().toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"}).replace(/^./,x=>x.toUpperCase()),el("b",{textContent:"Para você"}));
  $("#local").textContent=city.filter(Boolean).join(" - ");
  $("#fav").textContent=favs.some(f=>f.join()===city.join())?"Remover das favoritas":"Salvar nas favoritas";
- $("#ticker").textContent=mode==="exemplo"?"Exemplo: acompanhe as notícias de "+city[0]:(cache[key()]?.[0]?.t||"busque as notícias de "+city[0]);
+ tarja();
  $("#nav").replaceChildren(...["Início","Jornal","Publicar","Salvas"].map(p=>{const b=el("button",{onclick(){stop();page=p;render();auto();scrollTo(0,0)}});b.append(icon({"Início":"home",Jornal:"play",Publicar:"plus",Salvas:"pin"}[p]),p==="Salvas"?"Cidades":p);b.setAttribute("aria-current",p===page);return b}));
  $("#favs").replaceChildren(...favs.map(f=>el("button",{textContent:f.filter(Boolean).join(" - "),onclick(){pick(f)}})));
  $("#aviso").textContent=mode==="site"?"Notícias reunidas de g1, Bing e Google Notícias. Confira sempre na fonte. Comentários e envios ficam só neste aparelho.":mode==="ia"?"Notícias buscadas na web por IA; pode haver erros, confira na fonte. Comentários e envios ficam só neste aparelho.":"Sem conexão com fontes: as notícias são exemplos inventados.";
@@ -228,9 +244,22 @@ function render(){const v=$("#view");v.textContent="";
  v.append(...(items.length?items.map(card):[el("div",{className:"card",textContent:"Ainda não há notícias aqui. Veja as abas Estado e Brasil ou envie a primeira em Publicar."})]));destacar(v)}
 const AREAS=[["brasil","Brasil"],["mundo","Mundo"]],dest={},falhou={};
 async function buscarDestaques(){for(const [k] of AREAS){delete falhou[k];
- fetch("api/noticias?destaque="+k).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{dest[k]=j.noticias}).catch(()=>falhou[k]=true).finally(()=>{if(page==="Início")atualizar()})}}
+ fetch("api/noticias?destaque="+k).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{dest[k]=j.noticias}).catch(()=>falhou[k]=true).finally(()=>{tarja();if(page==="Início")atualizar()})}}
 function atualizar(){const a=document.activeElement;
  if(playing||page==="Publicar"||page==="Termos"||(a&&a.closest&&a.closest("#view form"))||[...document.querySelectorAll("#view form.row")].some(f=>!f.hidden))return;render()}
+let tchave="";
+function tarja(){const itens=[];
+ for(const [k,nome] of AREAS){if(dest[k])itens.push(...dest[k].map(n=>({a:nome,t:n.titulo,url:n.url})));
+  else if(mode!=="site")itens.push(...GERAL[nome].map(g=>({a:nome+" · exemplo",t:g[1]})))}
+ if(!itens.length)itens.push({a:"Hoje",t:AREAS.every(([k])=>falhou[k])?"Não foi possível carregar as notícias agora.":"Carregando as principais notícias…"});
+ const chave=JSON.stringify(itens);if(chave===tchave)return;tchave=chave;
+ const grupo=copia=>{const g=el("div");if(copia)g.setAttribute("aria-hidden","true");
+  for(let r=0;r<(itens.length<4?4:1);r++)for(const n of itens){const ok=/^https:\/\//.test(n.url||""),x=el(ok?"a":"span",{className:"titem"},el("small",{textContent:n.a}),n.t);
+   if(ok){Object.assign(x,{href:n.url,target:"_blank",rel:"noopener"});if(copia||r)x.tabIndex=-1}g.append(x)}return g};
+ const trilho=el("div",{className:"ttrilho"},grupo(false),grupo(true));
+ trilho.style.setProperty("--dur",Math.max(30,Math.round(itens.reduce((s,n)=>s+n.t.length+12,0)*(itens.length<4?4:1)*.14))+"s");
+ const pausa=el("button",{className:"tpausa",textContent:$(".ticker").classList.contains("parada")?"▶":"❚❚",ariaLabel:"Pausar ou continuar a tarja",onclick(){pausa.textContent=$(".ticker").classList.toggle("parada")?"▶":"❚❚"}});
+ $("#ticker").replaceChildren(el("span",{className:"tlabel",textContent:"HOJE"}),el("div",{className:"tjan"},trilho),pausa)}
 function destaques(v){const bento=el("section",{className:"bento"});
  const lista=(k,nome)=>dest[k]?dest[k].map(n=>({...n,real:true})):mode==="site"?[]:GERAL[nome].map(g=>({titulo:g[1]}));
  const br=lista("brasil","Brasil"),mu=lista("mundo","Mundo");
@@ -273,7 +302,7 @@ async function tempo(){const b=$("#clima");b.hidden=true;if(mode!=="site")return
 async function start(){
  try{const r=await fetch("api/noticias?ping=1");if(r.ok&&(await r.json()).ok)mode="site"}catch{}
  if(mode!=="site"&&window.claude?.use){const s=await window.claude.use("sample");if(s){try{if((await s.limits()).webSearch){ai=s;mode="ia"}}catch{}}}
- render();auto();tempo();if(mode==="site")buscarDestaques()}
+ render();auto();tempo();if(mode==="site"){buscarDestaques();setInterval(buscarDestaques,600000)}}
 document.querySelectorAll("[data-z]").forEach(b=>b.onclick=()=>{z=Math.min(1.4,Math.max(.85,z+b.dataset.z*.1));document.documentElement.style.setProperty("--z",z);save("letra",z)});
 render();start();
 </script>
