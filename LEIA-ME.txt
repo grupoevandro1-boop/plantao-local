@@ -1,4 +1,4 @@
-PLANTÃO LOCAL - COMO COLOCAR NO AR
+NOTÍCIAS DIÁRIAS - COMO COLOCAR NO AR
 
 1. Extraia este ZIP.
 2. Crie uma conta em github.com e um repositório novo.
