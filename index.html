@@ -56,6 +56,7 @@ nav button{text-align:left}}
 :root{--bg:#f2f2f7;--card:#fff;--fg:#111114;--mute:#6e6e76;--line:#e4e4ea;--navy:#111114;--onnavy:#fff;--red:#e11d48;--accent:#2f5fe0;--dock:#111114}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#000;--card:#1c1c1e;--fg:#f5f5f7;--mute:#a1a1aa;--line:#2c2c2e;--navy:#f5f5f7;--onnavy:#111114;--red:#ff4d6d;--accent:#8fb0ff;--dock:#1c1c1e}}
 :root[data-theme="dark"]{--bg:#000;--card:#1c1c1e;--fg:#f5f5f7;--mute:#a1a1aa;--line:#2c2c2e;--navy:#f5f5f7;--onnavy:#111114;--red:#ff4d6d;--accent:#8fb0ff;--dock:#1c1c1e}
+html{font-size:calc(100% * var(--z))}
 body{font-family:Inter,system-ui,sans-serif;font-size:calc(15px*var(--z));padding-bottom:104px}
 h1,h2,h3{font-family:Inter,system-ui,sans-serif;letter-spacing:-.025em}
 header{background:none;color:var(--fg);padding-block:18px 4px}
@@ -147,7 +148,8 @@ const C=[["São Paulo","SP",-23.55,-46.63],["Belo Horizonte","MG",-19.92,-43.94]
 const CATS=["Tudo","Economia","Política","Segurança","Saúde","Educação","Clima e Trânsito","Esporte"];
 const TPL=[["Clima e Trânsito","Obra altera trânsito no centro de {c}","Exemplo de aviso com rotas alternativas e horário da interdição."],["Saúde","{c} abre mutirão de vacinação","Exemplo de serviço com locais, documentos e horários."],["Economia","Comércio de {c} prevê movimento de fim de ano","Exemplo de matéria sobre vendas e empregos temporários."],["Educação","Escolas de {c} divulgam calendário de matrícula","Exemplo de comunicado com prazos para os pais."]];
 const GERAL={Estado:[["Economia","Feira de negócios reúne produtores de {e}"],["Segurança","Operação nas estradas de {e} reforça fiscalização"],["Clima e Trânsito","Previsão de chuva pede atenção em {e}"]],Brasil:[["Economia","Mercado acompanha novos dados de inflação"],["Política","Congresso prepara pauta do próximo ano"],["Esporte","Clubes anunciam reforços para a temporada"]],Mundo:[["Economia","Bolsas internacionais encerram o ano em observação"],["Política","Líderes discutem acordo comercial"],["Saúde","Pesquisadores apresentam estudo sobre prevenção"]]};
-let city=load("cidade",C[0].slice(0,2)),tab="Cidade",cat="Tudo",favs=load("favs",[]),likes=load("likes",{}),coms=load("coms",{}),envios=load("envios",[]),hidden=load("hidden",{}),z=1;
+let city=load("cidade",C[0].slice(0,2)),tab="Cidade",cat="Tudo",favs=load("favs",[]),likes=load("likes",{}),coms=load("coms",{}),envios=load("envios",[]),hidden=load("hidden",{}),z=load("letra",1);
+document.documentElement.style.setProperty("--z",z);
 const maior=()=>{if(load("maior",false))return true;page="Termos";render();scrollTo(0,0);return false};
 function news(){const [c,e]=city;
  if(tab==="Cidade"){const known=C.some(x=>x[0]===c&&x[1]===e);
@@ -167,7 +169,7 @@ async function viaIA(){const r=await ai.json("Hoje é "+new Date().toLocaleDateS
  return (r.noticias||[]).map(n=>({cat:String(n.categoria||"Geral"),t:String(n.titulo||""),d:String(n.resumo||""),src:String(n.fonte||""),date:String(n.data||""),url:String(n.url||""),real:true,id:String(n.url||n.titulo)}))}
 async function fetchNews(){const k=key();if(busy[k])return;busy[k]=true;delete erro[k];render();
  try{cache[k]=await(mode==="site"?api():viaIA())}catch(e){erro[k]="Não foi possível buscar as notícias agora. Tente novamente em alguns minutos."}
- busy[k]=false;render()}
+ busy[k]=false;atualizar()}
 function base(){if(mode==="exemplo")return news();
  const mine=news().filter(n=>n.cat==="Repórter Cidadão");return mine.concat(cache[key()]||[])}
 const filtered=()=>base().filter(n=>!hidden[n.id]&&(mode==="site"||cat==="Tudo"||n.cat===cat||n.cat==="Repórter Cidadão"));
@@ -197,7 +199,7 @@ function stop(){playing=false;clearTimeout(timer);window.speechSynthesis?.cancel
 function jornal(box){const items=filtered(),line=el("div",{className:"lower",textContent:"Toque em começar para ouvir as manchetes."});let i=0;
  const next=()=>{if(!playing)return;if(i>=items.length){line.textContent="Fim desta edição.";playing=false;return}
   const it=items[i++],t=it.t+(it.d?". "+it.d:"");line.textContent=t;let done=false;const go=()=>{if(done)return;done=true;clearTimeout(timer);timer=setTimeout(next,700)};
-  if(window.speechSynthesis){const u=new SpeechSynthesisUtterance(t);u.lang="pt-BR";u.onend=go;speechSynthesis.speak(u);timer=setTimeout(go,9000)}else timer=setTimeout(go,4000)};
+  if(window.speechSynthesis){const u=new SpeechSynthesisUtterance(t);u.lang="pt-BR";u.onend=go;speechSynthesis.speak(u);timer=setTimeout(go,5000+t.length*110)}else timer=setTimeout(go,4000)};
  box.append(el("section",{className:"studio"},el("h2",{textContent:"Jornal de "+(tab==="Cidade"?city[0]:tab)}),line,el("div",{className:"row"},el("button",{className:"red",textContent:"Começar",onclick(){stop();playing=true;i=0;if(!items.length){line.textContent="Ainda não há notícias aqui. Tente a aba Brasil.";return}next()}}),el("button",{textContent:"Parar",onclick(){stop();line.textContent="Jornal parado."}}))))}
 let page="Início";
 const auto=()=>{if(mode==="site"&&page!=="Termos"&&!cache[key()]&&!busy[key()]&&!erro[key()])fetchNews()};
@@ -205,6 +207,7 @@ function chips(list,cur,set){return el("div",{className:"chips"},...list.map(x=>
 function render(){const v=$("#view");v.textContent="";
  $("#hoje").replaceChildren(new Date().toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"}).replace(/^./,x=>x.toUpperCase()),el("b",{textContent:"Para você"}));
  $("#local").textContent=city.filter(Boolean).join(" - ");
+ $("#fav").textContent=favs.some(f=>f.join()===city.join())?"Remover das favoritas":"Salvar nas favoritas";
  $("#ticker").textContent=mode==="exemplo"?"Exemplo: acompanhe as notícias de "+city[0]:(cache[key()]?.[0]?.t||"busque as notícias de "+city[0]);
  $("#nav").replaceChildren(...["Início","Jornal","Publicar","Salvas"].map(p=>{const b=el("button",{onclick(){stop();page=p;render();auto();scrollTo(0,0)}});b.append(icon({"Início":"home",Jornal:"play",Publicar:"plus",Salvas:"pin"}[p]),p==="Salvas"?"Cidades":p);b.setAttribute("aria-current",p===page);return b}));
  $("#favs").replaceChildren(...favs.map(f=>el("button",{textContent:f.filter(Boolean).join(" - "),onclick(){pick(f)}})));
@@ -225,7 +228,9 @@ function render(){const v=$("#view");v.textContent="";
  v.append(...(items.length?items.map(card):[el("div",{className:"card",textContent:"Ainda não há notícias aqui. Veja as abas Estado e Brasil ou envie a primeira em Publicar."})]));destacar(v)}
 const AREAS=[["brasil","Brasil"],["mundo","Mundo"]],dest={},falhou={};
 async function buscarDestaques(){for(const [k] of AREAS){delete falhou[k];
- fetch("api/noticias?destaque="+k).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{dest[k]=j.noticias}).catch(()=>falhou[k]=true).finally(()=>{if(page==="Início")render()})}}
+ fetch("api/noticias?destaque="+k).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{dest[k]=j.noticias}).catch(()=>falhou[k]=true).finally(()=>{if(page==="Início")atualizar()})}}
+function atualizar(){const a=document.activeElement;
+ if(playing||page==="Publicar"||page==="Termos"||(a&&a.closest&&a.closest("#view form"))||[...document.querySelectorAll("#view form.row")].some(f=>!f.hidden))return;render()}
 function destaques(v){const bento=el("section",{className:"bento"});
  const lista=(k,nome)=>dest[k]?dest[k].map(n=>({...n,real:true})):mode==="site"?[]:GERAL[nome].map(g=>({titulo:g[1]}));
  const br=lista("brasil","Brasil"),mu=lista("mundo","Mundo");
@@ -237,7 +242,7 @@ function destaques(v){const bento=el("section",{className:"bento"});
  const vazio=k=>({titulo:falhou[k]?"Não foi possível carregar agora.":"Carregando…",neutro:true});
  bloco(br[0]||vazio("brasil"),"Brasil","#5b2a86","#10163a",true);
  bloco(mu[0]||vazio("mundo"),"Mundo","#0b6b8a","#062a44");
- const local=tab==="Cidade"?(mode==="exemplo"?news()[0]:cache[key()]?.[0]):null;
+ const local=tab==="Cidade"?(mode==="exemplo"?news()[0]:cache[key()]?.find(n=>!hidden[n.id])):null;
  bloco(local?{titulo:local.t,url:local.url,imagem:local.img,real:local.real}:{titulo:"Ver notícias de "+city[0],neutro:true},city[0],"#c2410c","#4c0519",false,()=>{tab="Cidade";cat="Tudo";render();if(mode==="ia")fetchNews();else auto()});
  const c=$("#clima");if(!c.hidden){const w=el("div",{className:"card tempo"});w.append(...[...c.childNodes].map(x=>x.cloneNode(true)));bento.append(w)}
  v.append(bento);
@@ -249,7 +254,7 @@ function destacar(v){v.querySelectorAll(".post").forEach((p,i)=>p.classList.add(
 function pick(c){stop();city=c.slice(0,2);save("cidade",city);page="Início";tab="Cidade";cat="Tudo";$("#status").textContent="";render();auto();tempo()}
 $("#lista").append(...C.map(c=>el("option",{value:c[0]+" - "+c[1]})));
 const norm=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
-$("#busca").onsubmit=ev=>{ev.preventDefault();const q=$("#cidade").value.trim();if(!q)return;const [n,u=""]=q.split(/\s*[-,\/]\s*(?=[A-Za-z]{2}$)/);
+$("#busca").onsubmit=ev=>{ev.preventDefault();const q=$("#cidade").value.trim();if(!q)return;const m=q.match(/^(.+?)\s*[-,\/\s]\s*([A-Za-z]{2})$/),comUF=m&&UF[m[2].toUpperCase()],n=comUF?m[1].trim():q,u=comUF?m[2]:"";
  const hit=C.find(c=>norm(c[0])===norm(n)&&(!u||norm(c[1])===norm(u)));pick(hit||[n,u.toUpperCase()]);$("#cidade").value=""};
 $("#gps").onclick=()=>{const s=$("#status"),fail="O GPS não está disponível aqui. Digite sua cidade na busca.";
  if(!navigator.geolocation){s.textContent=fail;return}s.textContent="Localizando...";
@@ -258,18 +263,18 @@ $("#gps").onclick=()=>{const s=$("#status"),fail="O GPS não está disponível a
   try{const j=await(await fetch("https://api.bigdatacloud.net/data/reverse-geocode-client?latitude="+a+"&longitude="+o+"&localityLanguage=pt")).json();const nome=j.city||j.locality;
    if(nome){pick([nome,(j.principalSubdivisionCode||"").split("-")[1]||""]);s.textContent="Você está em "+nome+".";return}}catch{}
   pick(n);s.textContent="Cidade cadastrada mais próxima: "+n[0]+", a cerca de "+Math.round(km(n))+" km. Se não for a sua, use a busca."},()=>s.textContent=fail,{timeout:10000})};
-$("#fav").onclick=()=>{if(!favs.some(f=>f.join()===city.join())){favs.push(city);save("favs",favs);render()}};
+$("#fav").onclick=()=>{const i=favs.findIndex(f=>f.join()===city.join());if(i<0)favs.push(city);else favs.splice(i,1);save("favs",favs);render()};
 $("#priv").onclick=()=>{page="Termos";render();scrollTo(0,0)};
 async function tempo(){const b=$("#clima");b.hidden=true;if(mode!=="site")return;const c=city;
  try{const g=await(await fetch("https://geocoding-api.open-meteo.com/v1/search?count=10&language=pt&countryCode=BR&name="+encodeURIComponent(c[0]))).json();
   const l=g.results?.find(r=>r.admin1===UF[c[1]])||(c[1]?null:g.results?.[0]);if(!l)return;
   const w=await(await fetch("https://api.open-meteo.com/v1/forecast?current=temperature_2m&daily=precipitation_probability_max&timezone=auto&latitude="+l.latitude+"&longitude="+l.longitude)).json();
-  if(c!==city)return;b.replaceChildren(el("h3",{textContent:"Clima agora: "+Math.round(w.current.temperature_2m)+" °C"}),el("div",{textContent:"Chance de chuva hoje: "+w.daily.precipitation_probability_max[0]+"%"}),el("a",{className:"meta",href:"https://open-meteo.com/",target:"_blank",rel:"noopener",textContent:"Dados: Open-Meteo"}));b.hidden=false;if(page==="Início")render()}catch{}}
+  if(c!==city)return;b.replaceChildren(el("h3",{textContent:"Clima agora: "+Math.round(w.current.temperature_2m)+" °C"}),el("div",{textContent:"Chance de chuva hoje: "+w.daily.precipitation_probability_max[0]+"%"}),el("a",{className:"meta",href:"https://open-meteo.com/",target:"_blank",rel:"noopener",textContent:"Dados: Open-Meteo"}));b.hidden=false;if(page==="Início")atualizar()}catch{}}
 async function start(){
  try{const r=await fetch("api/noticias?ping=1");if(r.ok&&(await r.json()).ok)mode="site"}catch{}
  if(mode!=="site"&&window.claude?.use){const s=await window.claude.use("sample");if(s){try{if((await s.limits()).webSearch){ai=s;mode="ia"}}catch{}}}
  render();auto();tempo();if(mode==="site")buscarDestaques()}
-document.querySelectorAll("[data-z]").forEach(b=>b.onclick=()=>{z=Math.min(1.4,Math.max(.85,z+b.dataset.z*.1));document.documentElement.style.setProperty("--z",z)});
+document.querySelectorAll("[data-z]").forEach(b=>b.onclick=()=>{z=Math.min(1.4,Math.max(.85,z+b.dataset.z*.1));document.documentElement.style.setProperty("--z",z);save("letra",z)});
 render();start();
 </script>
 <script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})</script>

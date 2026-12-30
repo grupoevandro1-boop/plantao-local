@@ -1,4 +1,4 @@
-const dec = s => s.replace(/<!\[CDATA\[|\]\]>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, "&");
+const dec = s => s.replace(/<!\[CDATA\[|\]\]>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, "&").replace(/&#(x?)([0-9a-f]+);/gi, (m, x, n) => { try { return String.fromCodePoint(parseInt(n, x ? 16 : 10)); } catch { return m; } }).replace(/&nbsp;/g, " ");
 const tag = (x, t) => dec((x.match(new RegExp(`<${t}[^>]*>([\\s\\S]*?)</${t}>`)) || [])[1] || "").trim();
 
 export function parse(xml) {
@@ -62,7 +62,8 @@ export default async function handler(req, res) {
   if (noticias.length < 4) {
     try {
       const g = parse(await baixar(`https://news.google.com/rss/search?q=${encodeURIComponent(q + " when:7d")}&hl=pt-BR&gl=BR&ceid=BR:pt-419`));
-      noticias = noticias.concat(g).slice(0, 15);
+      const vistos = new Set(noticias.map(n => n.titulo.toLowerCase()));
+      noticias = noticias.concat(g.filter(n => !vistos.has(n.titulo.toLowerCase()))).slice(0, 15);
     } catch {}
   }
   if (!noticias.length) return res.status(502).json({ erro: "fonte indisponivel" });
