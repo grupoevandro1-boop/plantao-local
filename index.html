@@ -134,6 +134,18 @@ form.busca{order:0;flex-basis:320px;max-width:440px}
 nav{position:sticky;top:12px;border:0;border-right:1px solid var(--line);border-radius:0;padding:0 8px 0 0}
 nav button{font-size:.92rem;padding:11px 8px}
 .post.linha{grid-template-columns:minmax(0,1fr) 180px}.linha .cover{aspect-ratio:4/3}.post.destaque h3{font-size:2rem}}
+.dest{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:18px}
+.dcol{display:flex;flex-direction:column;min-width:0}
+.dcol h2{font-size:1rem;text-transform:uppercase;letter-spacing:.04em;border-top:4px solid var(--red);padding:8px 0}
+.dest a,.dtopo,.dmais{color:inherit;text-decoration:none}
+.dtopo{position:relative;min-height:230px;display:flex;align-items:flex-end;border-radius:8px;overflow:hidden;background:linear-gradient(140deg,#1b3a66,#0b1f3a)}
+a.dtopo{color:#fff}.dtopo{color:#fff}
+.dtopo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.dtopo span{position:relative;width:100%;padding:56px 14px 14px;background:linear-gradient(transparent,#000d);display:flex;flex-direction:column;gap:4px}
+.dtopo b{font:700 1.45rem/1.2 "Source Serif 4",Georgia,serif}
+.dmais{padding:10px 0;border-bottom:1px solid var(--line)}.dmais span{display:flex;flex-direction:column}
+.dmais b{font:600 1rem/1.3 "Source Serif 4",Georgia,serif}
+.dest small{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;opacity:.75}
 </style>
 </head>
 <body>
@@ -223,12 +235,13 @@ function render(){const v=$("#view");v.textContent="";
  $("#ticker").textContent=mode==="exemplo"?"Exemplo: acompanhe as notícias de "+city[0]:(cache[key()]?.[0]?.t||"busque as notícias de "+city[0]);
  $("#nav").replaceChildren(...["Início","Jornal","Publicar","Salvas"].map(p=>{const b=el("button",{onclick(){stop();page=p;render();auto();scrollTo(0,0)}});b.append(icon({"Início":"home",Jornal:"play",Publicar:"plus",Salvas:"pin"}[p]),p==="Salvas"?"Cidades":p);b.setAttribute("aria-current",p===page);return b}));
  $("#favs").replaceChildren(...favs.map(f=>el("button",{textContent:f.filter(Boolean).join(" - "),onclick(){pick(f)}})));
- $("#aviso").textContent=mode==="site"?"Notícias reunidas pelo Bing e Google Notícias. Confira sempre na fonte. Comentários e envios ficam só neste aparelho.":mode==="ia"?"Notícias buscadas na web por IA; pode haver erros, confira na fonte. Comentários e envios ficam só neste aparelho.":"Sem conexão com fontes: as notícias são exemplos inventados.";
+ $("#aviso").textContent=mode==="site"?"Notícias reunidas de g1, Bing e Google Notícias. Confira sempre na fonte. Comentários e envios ficam só neste aparelho.":mode==="ia"?"Notícias buscadas na web por IA; pode haver erros, confira na fonte. Comentários e envios ficam só neste aparelho.":"Sem conexão com fontes: as notícias são exemplos inventados.";
  if(page==="Termos"){v.append(el("div",{className:"card"},el("h3",{textContent:"Termos e privacidade"}),el("p",{textContent:"Comentar e publicar é só para maiores de 18 anos."}),el("p",{textContent:"Comentários, envios e favoritas ficam guardados neste aparelho. Para apagar, limpe os dados do site no navegador."}),el("p",{textContent:"A localização só é usada quando você toca em GPS, para achar sua cidade. Ela pode ser enviada a um serviço de mapas e de clima, e não é mostrada a outras pessoas."}),el("p",{textContent:"As notícias pertencem aos veículos citados. Confira a matéria original."}),el("button",{className:"red",textContent:"Tenho 18 anos ou mais e aceito",onclick(){save("maior",true);page="Início";render()}})));return}
  if(page==="Publicar"){const t=el("input",{id:"pt",placeholder:"O que aconteceu? (título)",required:true,ariaLabel:"Título"}),d=el("textarea",{id:"pd",rows:4,placeholder:"Conte onde e quando",required:true,ariaLabel:"Detalhes"});
   const f=el("form",{className:"card"},el("h3",{textContent:"Repórter Cidadão em "+city[0]}),t,d,el("button",{className:"red",textContent:"Enviar para verificação"}),el("div",{className:"meta",textContent:"Nesta demonstração o envio não sai do seu aparelho."}));
   f.onsubmit=ev=>{ev.preventDefault();if(!maior())return;envios.unshift({n:Date.now(),city:city[0]+" - "+city[1],t:t.value,d:d.value});save("envios",envios);page="Início";tab="Cidade";cat="Tudo";render()};v.append(f);return}
  if(page==="Salvas"){v.append(el("div",{className:"card"},el("h3",{textContent:"Escolha uma cidade"}),el("div",{className:"row"},...C.map(c=>el("button",{textContent:c[0]+" - "+c[1],onclick(){pick(c.slice(0,2))}})))));return}
+ if(page==="Início")destaques(v);
  if(page==="Início"){const seen=new Set();v.append(el("div",{className:"stories"},...[city,...favs,...C].filter(c=>{const k=c[0]+c[1];return !seen.has(k)&&seen.add(k)}).map(c=>el("button",{className:"story",onclick(){pick(c)}},el("b",{textContent:c[1]||c[0][0]}),el("span",{textContent:c[0]})))))}
  v.append(chips(["Cidade","Estado","Brasil","Mundo"],tab,x=>tab=x),chips(CATS,cat,x=>cat=x));
  if(page==="Jornal"){if(mode!=="exemplo"&&!cache[key()]){v.append(el("button",{className:"red",textContent:busy[key()]?"Buscando…":"Buscar notícias para o jornal",onclick:fetchNews}))}jornal(v);return}
@@ -238,6 +251,19 @@ function render(){const v=$("#view");v.textContent="";
    v.append(el("button",{className:"red",textContent:cache[k]?"Atualizar notícias":"Buscar notícias de "+(tab==="Cidade"?city[0]:scope()),onclick:fetchNews}))}
   if(!cache[k]){if(!busy[k])v.append(...items.concat(news().filter(n=>n.cat!=="Repórter Cidadão"&&mode==="ia"&&!hidden[n.id])).map(card));destacar(v);return}}
  v.append(...(items.length?items.map(card):[el("div",{className:"card",textContent:"Ainda não há notícias aqui. Veja as abas Estado e Brasil ou envie a primeira em Publicar."})]));destacar(v)}
+const AREAS=[["brasil","Brasil"],["mundo","Mundo"]],dest={},falhou={};
+async function buscarDestaques(){for(const [k] of AREAS){delete falhou[k];
+ fetch("api/noticias?destaque="+k).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{dest[k]=j.noticias}).catch(()=>falhou[k]=true).finally(()=>{if(page==="Início")render()})}}
+function destaques(v){const sec=el("section",{className:"dest"});
+ for(const [k,nome] of AREAS){const real=!!dest[k],itens=real?dest[k]:mode==="site"?[]:GERAL[nome].map(g=>({titulo:g[1],fonte:"Exemplo"}));
+  const col=el("div",{className:"dcol"},el("h2",{textContent:"Destaques "+(k==="brasil"?"do Brasil":"do Mundo")}));
+  if(!itens.length)col.append(el("div",{className:"meta",textContent:falhou[k]?"Não foi possível carregar agora.":"Carregando…"}));
+  itens.slice(0,4).forEach((n,i)=>{const ok=/^https:\/\//.test(n.url||""),a=el(ok?"a":"div",{className:i?"dmais":"dtopo"});
+   if(ok)Object.assign(a,{href:n.url,target:"_blank",rel:"noopener"});
+   if(!i&&/^https:\/\//.test(n.imagem||"")){const im=el("img",{src:n.imagem,alt:"",referrerPolicy:"no-referrer"});im.onerror=()=>im.remove();a.append(im)}
+   a.append(el("span",{},el("small",{textContent:real?[n.fonte,n.data].filter(Boolean).join(" · "):"EXEMPLO"}),el("b",{textContent:n.titulo})));col.append(a)});
+  sec.append(col)}
+ v.append(sec)}
 function destacar(v){v.querySelectorAll(".post").forEach((p,i)=>p.classList.add(i?"linha":"destaque"))}
 function pick(c){stop();city=c.slice(0,2);save("cidade",city);page="Início";tab="Cidade";cat="Tudo";$("#status").textContent="";render();auto();tempo()}
 $("#lista").append(...C.map(c=>el("option",{value:c[0]+" - "+c[1]})));
@@ -261,7 +287,7 @@ async function tempo(){const b=$("#clima");b.hidden=true;if(mode!=="site")return
 async function start(){
  try{const r=await fetch("api/noticias?ping=1");if(r.ok&&(await r.json()).ok)mode="site"}catch{}
  if(mode!=="site"&&window.claude?.use){const s=await window.claude.use("sample");if(s){try{if((await s.limits()).webSearch){ai=s;mode="ia"}}catch{}}}
- render();auto();tempo()}
+ render();auto();tempo();if(mode==="site")buscarDestaques()}
 document.querySelectorAll("[data-z]").forEach(b=>b.onclick=()=>{z=Math.min(1.4,Math.max(.85,z+b.dataset.z*.1));document.documentElement.style.setProperty("--z",z)});
 render();start();
 </script>
