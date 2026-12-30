@@ -9,6 +9,6 @@ PLANTÃO LOCAL - COMO COLOCAR NO AR
 7. Para instalar: Chrome > menu > "Instalar app" ou "Adicionar à tela inicial". No iPhone: Safari > Compartilhar > Adicionar à Tela de Início.
 
 ATENÇÃO
-- As manchetes vêm do Google Notícias (RSS), bom para testes e uso pessoal. Para ganhar dinheiro com o site, contrate uma API de notícias ou faça parceria com os veículos.
+- As notícias vêm do Bing Notícias e do Google Notícias (RSS), bom para testes e uso pessoal. Para ganhar dinheiro com o site, contrate uma API de notícias ou faça parceria com os veículos.
 - O plano grátis da Vercel e o clima grátis da Open-Meteo são para uso não comercial.
 - Ainda não há login, comentários compartilhados, verificação de envios nem painel de administrador. Isso exige um banco de dados.

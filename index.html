@@ -52,8 +52,36 @@ a{color:var(--accent)}.lower{border-left:0;border-top:4px solid var(--red);paddi
 .grid{grid-template-columns:170px minmax(0,1fr) 270px;align-items:start}
 nav{position:sticky;top:16px;flex-direction:column;justify-content:start;border:1px solid var(--line);border-radius:8px;padding:8px;bottom:auto}
 nav button{text-align:left}}
+/* Visual de rede social */
+.grid{grid-template-columns:minmax(0,1fr)}
+header{padding-block:10px}
+h1{font-size:1.7rem}h1 span{border-radius:8px}
+input,.busca button,#gps{border-radius:999px}
+.stories{display:flex;gap:12px;overflow-x:auto;padding:4px;flex-shrink:0}
+.story{flex:0 0 72px;min-width:0;border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:.8em}
+.story b{width:62px;height:62px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:1.2rem;background:var(--navy);border:3px solid var(--card);box-shadow:0 0 0 2px var(--red)}
+.story span{max-width:72px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chips button{border-radius:999px}
+.post{padding:0;gap:0;border-radius:16px;overflow:hidden}
+.post>*{margin:0 14px}
+.post .top{display:flex;gap:10px;align-items:center;padding:12px 0}
+.avatar{flex:0 0 38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--navy);color:#fff;font-weight:700}
+.who{min-width:0;display:flex;flex-direction:column;line-height:1.25}
+.post .cover{margin:0;aspect-ratio:16/9;display:grid;place-items:center;color:#fff;position:relative;background:linear-gradient(135deg,var(--c1),var(--c2))}
+.cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cover svg{width:64px;height:64px;opacity:.9}
+.post .acts{padding:6px 0 0;margin:0 8px;gap:2px}
+.post .acts button{border:0;background:none;padding:8px;display:flex;gap:5px;align-items:center}
+.post .acts svg,nav svg{width:24px;height:24px}
+.post .acts button[aria-pressed="true"]{color:var(--red);background:none}
+.post .acts button[aria-pressed="true"] svg{fill:currentColor}
+.post h3{margin-block:4px 6px}
+.post>a,.post>.texto{margin-bottom:8px}
+.post>form{margin-bottom:12px}
+.post>:last-child{padding-bottom:6px}
+nav button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:.8em}
+@media(min-width:900px){.grid{grid-template-columns:180px minmax(0,560px) 280px;justify-content:center}nav button{flex-direction:row;gap:10px;font-size:1em}}
 </style>
-
 </head>
 <body>
 <header><div class="w"><h1><span>PLANTÃO</span>Local</h1>
@@ -97,7 +125,7 @@ const scope=()=>{const [c,e]=city;return tab==="Cidade"?c+" "+(UF[e]||e):tab==="
 const key=()=>mode==="site"?scope()+"|"+cat:scope();
 async function api(){const q=(tab==="Mundo"?"notícias internacionais":scope())+(cat==="Tudo"?"":" "+cat);
  const r=await fetch("api/noticias?q="+encodeURIComponent(q));if(!r.ok)throw 0;const j=await r.json();
- return j.noticias.map(n=>({cat:cat==="Tudo"?classify(n.titulo):cat,t:n.titulo,d:"",src:n.fonte,date:n.data,url:n.url,real:true,id:n.url}))}
+ return j.noticias.map(n=>({cat:cat==="Tudo"?classify(n.titulo):cat,t:n.titulo,d:"",src:n.fonte,date:n.data,url:n.url,img:n.imagem,real:true,id:n.url}))}
 async function viaIA(){const r=await ai.json("Hoje é "+new Date().toLocaleDateString("pt-BR")+". Use a busca na web e liste até 8 notícias dos últimos 7 dias sobre: "+(tab==="Cidade"?"a cidade de "+city[0]+" ("+(UF[city[1]]||city[1])+"), Brasil":tab==="Estado"?"o estado "+scope()+", Brasil":tab)+'. Responda só com JSON {"noticias":[{"titulo":"","resumo":"até 30 palavras, com suas palavras","fonte":"","data":"dd/mm/aaaa","categoria":"uma de: '+CATS.slice(1).join(", ")+'","url":""}]}. Inclua apenas o que a busca retornou, com o endereço real. Não invente. Se não achar nada, devolva lista vazia.',{webSearch:true});
  return (r.noticias||[]).map(n=>({cat:String(n.categoria||"Geral"),t:String(n.titulo||""),d:String(n.resumo||""),src:String(n.fonte||""),date:String(n.data||""),url:String(n.url||""),real:true,id:String(n.url||n.titulo)}))}
 async function fetchNews(){const k=key();if(busy[k])return;busy[k]=true;delete erro[k];render();
@@ -106,14 +134,27 @@ async function fetchNews(){const k=key();if(busy[k])return;busy[k]=true;delete e
 function base(){if(mode==="exemplo")return news();
  const mine=news().filter(n=>n.cat==="Repórter Cidadão");return mine.concat(cache[key()]||[])}
 const filtered=()=>base().filter(n=>!hidden[n.id]&&(mode==="site"||cat==="Tudo"||n.cat===cat||n.cat==="Repórter Cidadão"));
-function card(n){const lk=!!likes[n.id];
+const P={heart:'<path d="M12 21C5 15.500 3 12.500 3 9a4.500 4.500 0 0 1 9-1 4.500 4.500 0 0 1 9 1c0 3.500-2 6.500-9 12z"/>',chat:'<path d="M21 12a8 8 0 0 1-11.500 7.200L4 20l1.300-4.700A8 8 0 1 1 21 12z"/>',send:'<path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/>',flag:'<path d="M5 21V4h13l-2 4 2 4H5"/>',home:'<path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z"/>',play:'<circle cx="12" cy="12" r="9"/><path d="M10 8l6 4-6 4z"/>',plus:'<rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 8v8M8 12h8"/>',pin:'<path d="M12 21s7-6.500 7-12a7 7 0 0 0-14 0c0 5.500 7 12 7 12z"/><circle cx="12" cy="9" r="2.500"/>',news:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9h10M7 13h6"/>',coin:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',cloud:'<path d="M7 18a4 4 0 0 1 0-8 6 6 0 0 1 11.500 2A3 3 0 0 1 18 18z"/>',shield:'<path d="M12 3 4 6v6c0 5 4 8 8 9 4-1 8-4 8-9V6z"/>',health:'<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>',book:'<path d="M3 5c4-1 7 0 9 2 2-2 5-3 9-2v14c-4-1-7 0-9 2-2-2-5-3-9-2zM12 7v14"/>',ball:'<circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.500 5h-5L8 10z"/>'};
+const icon=k=>{const t=document.createElement("template");t.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+P[k]+'</svg>';return t.content.firstChild};
+const CAPA={"Economia":["coin","#0f766e","#134e4a"],"Política":["news","#6d28d9","#312e81"],"Segurança":["shield","#334155","#0f172a"],"Saúde":["health","#be123c","#7f1d1d"],"Educação":["book","#b45309","#78350f"],"Clima e Trânsito":["cloud","#0369a1","#1e3a8a"],"Esporte":["ball","#15803d","#14532d"]};
+function card(n){const lk=!!likes[n.id],[ic,c1,c2]=CAPA[n.cat]||["news","#1d4ea8","#0c2350"];
  const list=el("div",{className:"meta"},...(coms[n.id]||[]).map(t=>el("div",{textContent:"Você: "+t})));
  const inp=el("input",{placeholder:"Escreva um comentário",ariaLabel:"Comentário",id:"c-"+n.id});
  const f=el("form",{className:"row",hidden:true},inp,el("button",{textContent:"Enviar"}));
  f.onsubmit=ev=>{ev.preventDefault();if(!inp.value.trim())return;(coms[n.id]??=[]).push(inp.value.trim());save("coms",coms);render()};
- const like=el("button",{textContent:lk?"Curtido":"Curtir",onclick(){likes[n.id]=!lk;save("likes",likes);render()}});like.setAttribute("aria-pressed",lk);
- const share=el("button",{textContent:"Copiar",onclick(){navigator.clipboard?.writeText(n.real?n.t+" "+n.url:n.t+" (não é notícia verificada)").then(()=>share.textContent="Copiado").catch(()=>share.textContent="Não foi possível copiar")}});
- return el("article",{className:"card"},el("div",{className:"row meta"},el("span",{className:"tag",textContent:n.cat}),n.real?el("span",{textContent:n.date||""}):el("span",{className:"ex",textContent:n.cat==="Repórter Cidadão"?"NÃO VERIFICADO":"EXEMPLO"})),el("h3",{textContent:n.t}),el("div",{textContent:n.d}),el("div",{className:"meta",textContent:"Fonte: "+n.src}),/^https:\/\//.test(n.url||"")?el("a",{href:n.url,target:"_blank",rel:"noopener",textContent:"Ler matéria original"}):"",el("div",{className:"acts"},like,el("button",{textContent:"Comentar",onclick(){if(maior())f.hidden=!f.hidden}}),share,el("button",{textContent:"Denunciar",onclick(){hidden[n.id]=1;save("hidden",hidden);$("#status").textContent="Notícia ocultada neste aparelho.";render()}})),list,f)}
+ const btn=(k,label,fn,text="")=>el("button",{ariaLabel:label,title:label,onclick:fn},icon(k),text);
+ const like=btn("heart","Curtir",()=>{likes[n.id]=!lk;save("likes",likes);render()},lk?"1":"");like.setAttribute("aria-pressed",lk);
+ const share=btn("send","Compartilhar",()=>{const txt=n.real?n.t+" "+n.url:n.t+" (não é notícia verificada)";
+  if(navigator.share)navigator.share({text:txt}).catch(()=>{});else navigator.clipboard?.writeText(txt).then(()=>$("#status").textContent="Copiado.").catch(()=>$("#status").textContent="Não foi possível copiar.")});
+ const cover=el("div",{className:"cover"},icon(ic));cover.style.setProperty("--c1",c1);cover.style.setProperty("--c2",c2);
+ if(/^https:\/\//.test(n.img||"")){const i=el("img",{src:n.img,alt:"",loading:"lazy",referrerPolicy:"no-referrer"});i.onerror=()=>i.remove();cover.append(i)}
+ const selo=n.real?"":el("span",{className:"ex",textContent:n.cat==="Repórter Cidadão"?"NÃO VERIFICADO":"EXEMPLO"});
+ return el("article",{className:"card post"},
+  el("div",{className:"top"},el("span",{className:"avatar",textContent:(n.src||"?").trim()[0].toUpperCase()}),el("div",{className:"who"},el("strong",{textContent:n.src}),el("span",{className:"meta",textContent:[n.cat,n.date].filter(Boolean).join(" · ")})),selo),
+  cover,
+  el("div",{className:"acts"},like,btn("chat","Comentar",()=>{if(maior())f.hidden=!f.hidden},String(coms[n.id]?.length||"")),share,btn("flag","Denunciar",()=>{hidden[n.id]=1;save("hidden",hidden);$("#status").textContent="Notícia ocultada neste aparelho.";render()})),
+  el("h3",{textContent:n.t}),n.d?el("div",{className:"texto",textContent:n.d}):"",
+  /^https:\/\//.test(n.url||"")?el("a",{href:n.url,target:"_blank",rel:"noopener",textContent:"Ler matéria original"}):"",list,f)}
 let timer,playing=false;
 function stop(){playing=false;clearTimeout(timer);window.speechSynthesis?.cancel()}
 function jornal(box){const items=filtered(),line=el("div",{className:"lower",textContent:"Toque em começar para ouvir as manchetes."});let i=0;
@@ -127,14 +168,15 @@ function chips(list,cur,set){return el("div",{className:"chips"},...list.map(x=>
 function render(){const v=$("#view");v.textContent="";
  $("#local").textContent=city.filter(Boolean).join(" - ");
  $("#ticker").textContent=mode==="exemplo"?"PLANTÃO (exemplo): acompanhe as notícias de "+city[0]:"PLANTÃO: "+(cache[key()]?.[0]?.t||"busque as notícias de "+city[0]);
- $("#nav").replaceChildren(...["Início","Jornal","Publicar","Salvas"].map(p=>{const b=el("button",{textContent:p==="Salvas"?"Cidades":p,onclick(){stop();page=p;render();auto();scrollTo(0,0)}});b.setAttribute("aria-current",p===page);return b}));
+ $("#nav").replaceChildren(...["Início","Jornal","Publicar","Salvas"].map(p=>{const b=el("button",{onclick(){stop();page=p;render();auto();scrollTo(0,0)}});b.append(icon({"Início":"home",Jornal:"play",Publicar:"plus",Salvas:"pin"}[p]),p==="Salvas"?"Cidades":p);b.setAttribute("aria-current",p===page);return b}));
  $("#favs").replaceChildren(...favs.map(f=>el("button",{textContent:f.filter(Boolean).join(" - "),onclick(){pick(f)}})));
- $("#aviso").textContent=mode==="site"?"Manchetes reunidas pelo Google Notícias. Confira sempre na fonte. Comentários e envios ficam só neste aparelho.":mode==="ia"?"Notícias buscadas na web por IA; pode haver erros, confira na fonte. Comentários e envios ficam só neste aparelho.":"Sem conexão com fontes: as notícias são exemplos inventados.";
+ $("#aviso").textContent=mode==="site"?"Notícias reunidas pelo Bing e Google Notícias. Confira sempre na fonte. Comentários e envios ficam só neste aparelho.":mode==="ia"?"Notícias buscadas na web por IA; pode haver erros, confira na fonte. Comentários e envios ficam só neste aparelho.":"Sem conexão com fontes: as notícias são exemplos inventados.";
  if(page==="Termos"){v.append(el("div",{className:"card"},el("h3",{textContent:"Termos e privacidade"}),el("p",{textContent:"Comentar e publicar é só para maiores de 18 anos."}),el("p",{textContent:"Comentários, envios e favoritas ficam guardados neste aparelho. Para apagar, limpe os dados do site no navegador."}),el("p",{textContent:"A localização só é usada quando você toca em GPS, para achar sua cidade. Ela pode ser enviada a um serviço de mapas e de clima, e não é mostrada a outras pessoas."}),el("p",{textContent:"As notícias pertencem aos veículos citados. Confira a matéria original."}),el("button",{className:"red",textContent:"Tenho 18 anos ou mais e aceito",onclick(){save("maior",true);page="Início";render()}})));return}
  if(page==="Publicar"){const t=el("input",{id:"pt",placeholder:"O que aconteceu? (título)",required:true,ariaLabel:"Título"}),d=el("textarea",{id:"pd",rows:4,placeholder:"Conte onde e quando",required:true,ariaLabel:"Detalhes"});
   const f=el("form",{className:"card"},el("h3",{textContent:"Repórter Cidadão em "+city[0]}),t,d,el("button",{className:"red",textContent:"Enviar para verificação"}),el("div",{className:"meta",textContent:"Nesta demonstração o envio não sai do seu aparelho."}));
   f.onsubmit=ev=>{ev.preventDefault();if(!maior())return;envios.unshift({n:Date.now(),city:city[0]+" - "+city[1],t:t.value,d:d.value});save("envios",envios);page="Início";tab="Cidade";cat="Tudo";render()};v.append(f);return}
  if(page==="Salvas"){v.append(el("div",{className:"card"},el("h3",{textContent:"Escolha uma cidade"}),el("div",{className:"row"},...C.map(c=>el("button",{textContent:c[0]+" - "+c[1],onclick(){pick(c.slice(0,2))}})))));return}
+ if(page==="Início"){const seen=new Set();v.append(el("div",{className:"stories"},...[city,...favs,...C].filter(c=>{const k=c[0]+c[1];return !seen.has(k)&&seen.add(k)}).map(c=>el("button",{className:"story",onclick(){pick(c)}},el("b",{textContent:c[1]||c[0][0]}),el("span",{textContent:c[0]})))))}
  v.append(chips(["Cidade","Estado","Brasil","Mundo"],tab,x=>tab=x),chips(CATS,cat,x=>cat=x));
  if(page==="Jornal"){if(mode!=="exemplo"&&!cache[key()]){v.append(el("button",{className:"red",textContent:busy[key()]?"Buscando…":"Buscar notícias para o jornal",onclick:fetchNews}))}jornal(v);return}
  const k=key(),items=filtered();
