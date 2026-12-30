@@ -6,12 +6,12 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<meta name="theme-color" content="#f2f2f7">
+<meta name="theme-color" content="#06122b">
 <style>body{margin:0}[hidden]{display:none!important}</style>
 <title>Notícias Diárias</title>
 <meta name="claude:search" content="Rede social só de notícias, em formato de telejornal. Busca por cidade, abas de cidade, estado, Brasil e mundo, jornal narrado e envio de repórter cidadão, com visual de rede social.">
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Source+Serif+4:wght@600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,600;0,700;0,800;1,900&family=Source+Serif+4:wght@600;700&display=swap">
 <style>
 /* Layout: menu lateral | feed | painel no PC; uma coluna e menu inferior no celular */
 :root{--bg:#eef1f6;--card:#fff;--fg:#101a2e;--mute:#56617a;--line:#d5dbe7;--navy:#0b1f3a;--onnavy:#fff;--red:#c4141c;--accent:#1d4ea8;--warn:#8a5a00;--z:1}
@@ -143,10 +143,18 @@ nav button{flex-direction:row;gap:10px;font-size:.92rem;padding:11px 10px}
 .marca{display:flex;align-items:center;gap:10px}.marca svg{width:44px;height:44px;flex:0 0 auto}
 h1.marca span{display:flex;flex-direction:column;margin:0;font-size:1.45rem;line-height:1;letter-spacing:-.045em;color:var(--fg)}
 .marca small{font-size:.68rem;font-weight:800;letter-spacing:.3em;color:var(--red);margin-top:3px}
+/* Logo de TV */
+header .busca button{background:#1d6fe8;color:#fff}
+header{background:#06122b;color:#fff;padding-block:16px 14px}
+h1.marca span{font:italic 900 1.45rem/.95 Inter,system-ui,sans-serif;letter-spacing:-.04em;color:#fff}
+.marca small{font:inherit;letter-spacing:inherit;color:#2fb0ff;margin:0}.marca svg{width:50px;height:50px}
+.hoje{color:#a9b8d6}.hoje>b{color:#fff}
+.ticker{margin-top:0;background:#0b1c40}
+.grid{margin-top:14px}
 </style>
 </head>
 <body>
-<header><div class="w"><h1 class="marca"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="nd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4d6d"/><stop offset="1" stop-color="#b10f37"/></linearGradient></defs><rect width="100" height="100" rx="24" fill="url(#nd)"/><path d="M29 57a21 21 0 0 1 42 0z" fill="#fff"/><g stroke="#fff" stroke-width="6" stroke-linecap="round"><path d="M50 18v8M24 30l6 6M76 30l-6 6" fill="none"/><path d="M20 67h60M29 79h42" fill="none"/></g></svg><span>Notícias<small>DIÁRIAS</small></span></h1>
+<header><div class="w"><h1 class="marca"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="nd" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#1ea7ff"/><stop offset="1" stop-color="#1246d6"/></linearGradient></defs><circle cx="50" cy="50" r="48" fill="url(#nd)"/><text x="50" y="65" text-anchor="middle" font-family="Inter,sans-serif" font-weight="900" font-style="italic" font-size="42" letter-spacing="-3" fill="#fff">ND</text><path d="M8 70Q50 92 94 48" stroke="#ff2e43" stroke-width="7" fill="none" stroke-linecap="round"/></svg><span>NOTÍCIAS<small>DIÁRIAS</small></span></h1>
 <form class="busca" id="busca"><input id="cidade" list="lista" placeholder="Buscar cidade (ex.: Bacabal - MA)" aria-label="Cidade"><datalist id="lista"></datalist><button class="red">Ver</button></form>
 <div class="hoje" id="hoje"></div>
 <button id="gps">Usar meu GPS</button></div></header>
