@@ -37,21 +37,48 @@ const DESTAQUES = {
   mundo: ["https://g1.globo.com/rss/g1/mundo/", "https://news.google.com/rss/headlines/section/topic/WORLD?hl=pt-BR&gl=BR&ceid=BR:pt-419"],
 };
 
-async function baixar(url) {
-  const r = await fetch(url, { signal: AbortSignal.timeout(6000) });
+// Matéria sem foto no feed: usa a imagem de compartilhamento da própria página (og:image).
+export async function completarFotos(lista) {
+  await Promise.all(lista.filter(n => !n.imagem && /^https:\/\//.test(n.url) && !n.url.includes("news.google.com")).slice(0, 6).map(async n => {
+    try {
+      const html = await baixar(n.url, 2500);
+      const meta = (html.match(/<meta[^>]+(?:property|name)=["'](?:og:image|twitter:image)["'][^>]*>/i) || [])[0] || "";
+      const img = dec((meta.match(/content=["']([^"']+)["']/i) || [])[1] || "");
+      if (/^https:\/\//.test(img)) n.imagem = img;
+    } catch {}
+  }));
+  return lista;
+}
+
+async function baixar(url, limite = 6000) {
+  const r = await fetch(url, { signal: AbortSignal.timeout(limite) });
   if (!r.ok) throw new Error(r.status);
   return r.text();
 }
 
 export default async function handler(req, res) {
   if (req.query.ping) return res.status(200).json({ ok: true });
+  // Tarja: as principais do dia, na ordem de importância do Google Notícias (g1 de reserva).
+  if (req.query.tarja) {
+    const partes = await Promise.all([["Brasil", "brasil", 8], ["Mundo", "mundo", 5]].map(async ([area, k, max]) => {
+      const [g1, google] = DESTAQUES[k];
+      let lista = [];
+      try { lista = parse(await baixar(google)); } catch {}
+      if (!lista.length) { try { lista = parseG1(await baixar(g1)); } catch {} }
+      return lista.slice(0, max).map(n => ({ ...n, area }));
+    }));
+    const noticias = partes.flat();
+    if (!noticias.length) return res.status(502).json({ erro: "fonte indisponivel" });
+    res.setHeader("Cache-Control", "s-maxage=45, stale-while-revalidate=15");
+    return res.status(200).json({ noticias });
+  }
   if (Object.hasOwn(DESTAQUES, req.query.destaque)) {
     const [g1, google] = DESTAQUES[req.query.destaque];
     let lista = [];
     try { lista = parseG1(await baixar(g1)); } catch {}
     if (!lista.length) { try { lista = parse(await baixar(google)).slice(0, 4); } catch {} }
     if (!lista.length) return res.status(502).json({ erro: "fonte indisponivel" });
-    res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=600");
+    res.setHeader("Cache-Control", "s-maxage=45, stale-while-revalidate=15");
     return res.status(200).json({ noticias: lista });
   }
   const q = String(req.query.q || "Brasil").slice(0, 120);
@@ -67,6 +94,7 @@ export default async function handler(req, res) {
     } catch {}
   }
   if (!noticias.length) return res.status(502).json({ erro: "fonte indisponivel" });
-  res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=600");
+  await completarFotos(noticias);
+  res.setHeader("Cache-Control", "s-maxage=45, stale-while-revalidate=15");
   res.status(200).json({ noticias });
 }
