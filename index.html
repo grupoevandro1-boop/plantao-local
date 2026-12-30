@@ -163,9 +163,25 @@ header::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-
 #credito:empty{display:none}
 header h1,header .slogan,header .hoje{text-shadow:0 1px 8px #000c}
 header .agora{text-shadow:none}
+/* Abertura */
+#abertura{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;color:#fff;background:radial-gradient(90% 70% at 50% 40%,#14418a,#06122b 70%);cursor:pointer;animation:abre-some .45s ease 2.15s forwards}
+#abertura svg{width:128px;height:128px;animation:abre-logo .7s cubic-bezier(.2,1.4,.4,1) both}
+#abertura strong{font:italic 900 2.3rem/.95 Inter,system-ui,sans-serif;letter-spacing:-.04em;animation:abre-sobe .5s ease .35s both}
+#abertura strong span{display:block;color:#2fb0ff}
+#abertura em{font-weight:600;font-size:.95rem;color:#8fd0ff;animation:abre-sobe .5s ease .65s both}
+#abertura i{width:150px;height:4px;border-radius:9px;background:#ffffff26;overflow:hidden;margin-top:8px}
+#abertura i::after{content:"";display:block;height:100%;background:#ff2e43;transform-origin:left;animation:abre-barra 2.1s linear both}
+@keyframes abre-logo{from{opacity:0;transform:scale(.4) rotate(-30deg)}}
+@keyframes abre-sobe{from{opacity:0;transform:translateY(14px)}}
+@keyframes abre-barra{from{transform:scaleX(0)}}
+@keyframes abre-some{to{opacity:0;visibility:hidden}}
+@media(prefers-reduced-motion:reduce){#abertura *,#abertura i::after{animation:none}#abertura{animation-delay:1.2s}}
 </style>
 </head>
 <body>
+<div id="abertura" aria-hidden="true"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="ab" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#1ea7ff"/><stop offset="1" stop-color="#1246d6"/></linearGradient></defs><circle cx="50" cy="50" r="48" fill="url(#ab)"/><text x="50" y="65" text-anchor="middle" font-family="Inter,sans-serif" font-weight="900" font-style="italic" font-size="42" letter-spacing="-3" fill="#fff">ND</text><path d="M8 70Q50 92 94 48" stroke="#ff2e43" stroke-width="7" fill="none" stroke-linecap="round"/></svg><strong>NOTÍCIAS<span>DIÁRIAS</span></strong><em>Informação que chega primeiro até você.</em><i></i></div>
+<script>(()=>{const a=document.getElementById("abertura");let visto=false;try{visto=sessionStorage.getItem("abertura");sessionStorage.setItem("abertura","1")}catch{}
+if(visto)return a.remove();a.onclick=()=>a.remove();setTimeout(()=>a.remove(),2700)})()</script>
 <header><div id="fundo" aria-hidden="true"></div><div class="w"><h1 class="marca"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="nd" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#1ea7ff"/><stop offset="1" stop-color="#1246d6"/></linearGradient></defs><circle cx="50" cy="50" r="48" fill="url(#nd)"/><text x="50" y="65" text-anchor="middle" font-family="Inter,sans-serif" font-weight="900" font-style="italic" font-size="42" letter-spacing="-3" fill="#fff">ND</text><path d="M8 70Q50 92 94 48" stroke="#ff2e43" stroke-width="7" fill="none" stroke-linecap="round"/></svg><span>NOTÍCIAS<small>DIÁRIAS</small></span></h1>
 <form class="busca" id="busca"><input id="cidade" list="lista" placeholder="Buscar cidade (ex.: Bacabal)" aria-label="Cidade"><datalist id="lista"></datalist><button class="red">Ver</button></form>
 <p class="slogan">Informação que chega primeiro até você.</p>
