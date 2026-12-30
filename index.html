@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#0c2350">
+<style>body{margin:0}[hidden]{display:none!important}</style>
+<title>Plantão Local</title>
+<meta name="claude:search" content="Demonstração de uma rede social só de notícias, em formato de telejornal. Busca por cidade, abas de cidade, estado, Brasil e mundo, jornal narrado e envio de repórter cidadão. As notícias são exemplos.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap">
+<style>
+/* Layout: menu lateral | feed | painel no PC; uma coluna e menu inferior no celular */
+:root{--bg:#eef1f6;--card:#fff;--fg:#101a2e;--mute:#56617a;--line:#d5dbe7;--navy:#0c2350;--onnavy:#fff;--red:#c4141c;--accent:#1d4ea8;--warn:#8a5a00;--z:1}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a0f1c;--card:#131b2d;--fg:#eaeef7;--mute:#9ea9c2;--line:#26324c;--navy:#16305f;--red:#e0353c;--accent:#86adff;--warn:#f0bb52;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0a0f1c;--card:#131b2d;--fg:#eaeef7;--mute:#9ea9c2;--line:#26324c;--navy:#16305f;--red:#e0353c;--accent:#86adff;--warn:#f0bb52;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:calc(16px*var(--z))/1.45 "Source Sans 3",system-ui,sans-serif;padding-bottom:84px}
+.w{max-width:1160px;margin:auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:"Barlow Condensed","Arial Narrow",sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+header{background:var(--navy);color:var(--onnavy);padding-block:12px}
+header .w{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+h1{font-size:2rem;margin-right:auto}h1 span{background:var(--red);padding:0 8px;margin-right:6px}
+form.busca{display:flex;gap:6px;flex:1 1 260px;max-width:440px}
+input,select,textarea,button{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 12px;min-width:0}
+button{cursor:pointer;font-weight:600}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+.busca input{flex:1}
+button.red{background:var(--red);border-color:var(--red);color:#fff}
+.ticker{background:var(--red);color:#fff;padding-block:6px;font-weight:600}
+.grid{display:grid;gap:16px;margin-top:16px;grid-template-columns:minmax(0,1fr)}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-around;background:var(--card);border-top:1px solid var(--line);padding:8px 4px calc(8px + env(safe-area-inset-bottom,0px));z-index:5}
+nav button{border:0;background:none;padding:8px 6px}
+nav button[aria-current="true"]{color:var(--accent);text-decoration:underline;text-underline-offset:5px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.chips button{white-space:nowrap;flex-shrink:0}
+button[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:var(--onnavy)}
+main,aside{display:flex;flex-direction:column;gap:14px;min-width:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.card h3{font-size:1.5rem}
+.meta{color:var(--mute);font-size:.88em}
+.tag{color:var(--red);font-weight:700}
+.ex{border:1px dashed var(--warn);color:var(--warn);border-radius:4px;padding:0 6px;font-size:.8em;font-weight:700}
+.acts{display:flex;gap:8px;flex-wrap:wrap}.acts button{padding:4px 10px;font-size:.9em}
+.studio{background:var(--navy);color:var(--onnavy);border-radius:8px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.studio h2{font-size:1.8rem}.studio p{margin:0}
+a{color:var(--accent)}.lower{border-left:0;border-top:4px solid var(--red);padding-top:8px;font-size:1.2em;min-height:3em}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#status:empty{display:none}
+@media(min-width:900px){body{padding-bottom:24px}
+.grid{grid-template-columns:170px minmax(0,1fr) 270px;align-items:start}
+nav{position:sticky;top:16px;flex-direction:column;justify-content:start;border:1px solid var(--line);border-radius:8px;padding:8px;bottom:auto}
+nav button{text-align:left}}
+</style>
+
+</head>
+<body>
+<header><div class="w"><h1><span>PLANTÃO</span>Local</h1>
+<form class="busca" id="busca"><input id="cidade" list="lista" placeholder="Buscar cidade (ex.: Bacabal - MA)" aria-label="Cidade"><datalist id="lista"></datalist><button class="red">Ver</button></form>
+<button id="gps">Usar meu GPS</button></div></header>
+<div class="ticker"><div class="w" id="ticker"></div></div>
+<div class="w grid">
+<nav id="nav" aria-label="Menu"></nav>
+<main>
+ <p id="status" class="card" role="status"></p>
+ <div id="view" style="display:contents"></div>
+</main>
+<aside>
+ <div class="card" id="clima" hidden></div>
+ <div class="card"><h3 id="local"></h3><button id="fav">Salvar nas favoritas</button><div class="row" id="favs"></div></div>
+ <div class="card"><h3>Leitura</h3><div class="row"><button data-z="-1">Letra menor</button><button data-z="1">Letra maior</button></div></div>
+ <div class="card meta"><span id="aviso"></span><button id="priv">Termos e privacidade</button></div>
+</aside>
+</div>
+<script>
+const $=s=>document.querySelector(s);
+const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+const C=[["São Paulo","SP",-23.55,-46.63],["Belo Horizonte","MG",-19.92,-43.94],["São Luís","MA",-2.53,-44.30],["Bacabal","MA",-4.22,-44.78],["Santa Inês","MA",-3.67,-45.38],["Imperatriz","MA",-5.53,-47.49],["Rio de Janeiro","RJ",-22.91,-43.17],["Brasília","DF",-15.79,-47.88],["Fortaleza","CE",-3.73,-38.52],["Teresina","PI",-5.09,-42.80]];
+const CATS=["Tudo","Economia","Política","Segurança","Saúde","Educação","Clima e Trânsito","Esporte"];
+const TPL=[["Clima e Trânsito","Obra altera trânsito no centro de {c}","Exemplo de aviso com rotas alternativas e horário da interdição."],["Saúde","{c} abre mutirão de vacinação","Exemplo de serviço com locais, documentos e horários."],["Economia","Comércio de {c} prevê movimento de fim de ano","Exemplo de matéria sobre vendas e empregos temporários."],["Educação","Escolas de {c} divulgam calendário de matrícula","Exemplo de comunicado com prazos para os pais."]];
+const GERAL={Estado:[["Economia","Feira de negócios reúne produtores de {e}"],["Segurança","Operação nas estradas de {e} reforça fiscalização"],["Clima e Trânsito","Previsão de chuva pede atenção em {e}"]],Brasil:[["Economia","Mercado acompanha novos dados de inflação"],["Política","Congresso prepara pauta do próximo ano"],["Esporte","Clubes anunciam reforços para a temporada"]],Mundo:[["Economia","Bolsas internacionais encerram o ano em observação"],["Política","Líderes discutem acordo comercial"],["Saúde","Pesquisadores apresentam estudo sobre prevenção"]]};
+let city=load("cidade",C[0].slice(0,2)),tab="Cidade",cat="Tudo",favs=load("favs",[]),likes=load("likes",{}),coms=load("coms",{}),envios=load("envios",[]),hidden=load("hidden",{}),z=1;
+const maior=()=>{if(load("maior",false))return true;page="Termos";render();scrollTo(0,0);return false};
+function news(){const [c,e]=city;
+ if(tab==="Cidade"){const known=C.some(x=>x[0]===c&&x[1]===e);
+  const mine=envios.filter(x=>x.city===c+" - "+e).map(x=>({cat:"Repórter Cidadão",t:x.t,d:x.d,src:"Enviado por você · em verificação",id:"u"+x.n}));
+  return mine.concat(known?TPL.map((n,i)=>({cat:n[0],t:n[1].replace("{c}",c),d:n[2],src:"Portal Exemplo "+c,id:c+i})):[])}
+ return GERAL[tab].map((n,i)=>({cat:n[0],t:n[1].replace("{e}",e||"seu estado"),d:"Texto de exemplo. Na versão real aparecem o resumo, o autor, o horário e o link da matéria original.",src:"Agência Exemplo",id:tab+(tab==="Estado"?e:"")+i}))}
+const UF={AC:"Acre",AL:"Alagoas",AP:"Amapá",AM:"Amazonas",BA:"Bahia",CE:"Ceará",DF:"Distrito Federal",ES:"Espírito Santo",GO:"Goiás",MA:"Maranhão",MT:"Mato Grosso",MS:"Mato Grosso do Sul",MG:"Minas Gerais",PA:"Pará",PB:"Paraíba",PR:"Paraná",PE:"Pernambuco",PI:"Piauí",RJ:"Rio de Janeiro",RN:"Rio Grande do Norte",RS:"Rio Grande do Sul",RO:"Rondônia",RR:"Roraima",SC:"Santa Catarina",SP:"São Paulo",SE:"Sergipe",TO:"Tocantins"};
+const WORDS={"Economia":/econom|inflaç|dólar|bolsa|emprego|comércio|preço|juros|banco/i,"Política":/polític|prefeit|governo|câmara|senado|deputad|vereador|eleiç|congresso|president/i,"Segurança":/polícia|policial|preso|crime|segurança|operação|acidente/i,"Saúde":/saúde|hospital|vacina|dengue|médic/i,"Educação":/escola|educaç|universidade|matrícula|enem|professor/i,"Clima e Trânsito":/chuva|clima|trânsito|rodovia|temperatura|alag/i,"Esporte":/futebol|esporte|campeonato|clube|jogo|atleta/i};
+const classify=t=>Object.keys(WORDS).find(k=>WORDS[k].test(t))||"Geral";
+const cache={};let mode="exemplo",ai=null,busy={},erro={};
+const scope=()=>{const [c,e]=city;return tab==="Cidade"?c+" "+(UF[e]||e):tab==="Estado"?(UF[e]||e||"Brasil"):tab};
+const key=()=>mode==="site"?scope()+"|"+cat:scope();
+async function api(){const q=(tab==="Mundo"?"notícias internacionais":scope())+(cat==="Tudo"?"":" "+cat);
+ const r=await fetch("api/noticias?q="+encodeURIComponent(q));if(!r.ok)throw 0;const j=await r.json();
+ return j.noticias.map(n=>({cat:cat==="Tudo"?classify(n.titulo):cat,t:n.titulo,d:"",src:n.fonte,date:n.data,url:n.url,real:true,id:n.url}))}
+async function viaIA(){const r=await ai.json("Hoje é "+new Date().toLocaleDateString("pt-BR")+". Use a busca na web e liste até 8 notícias dos últimos 7 dias sobre: "+(tab==="Cidade"?"a cidade de "+city[0]+" ("+(UF[city[1]]||city[1])+"), Brasil":tab==="Estado"?"o estado "+scope()+", Brasil":tab)+'. Responda só com JSON {"noticias":[{"titulo":"","resumo":"até 30 palavras, com suas palavras","fonte":"","data":"dd/mm/aaaa","categoria":"uma de: '+CATS.slice(1).join(", ")+'","url":""}]}. Inclua apenas o que a busca retornou, com o endereço real. Não invente. Se não achar nada, devolva lista vazia.',{webSearch:true});
+ return (r.noticias||[]).map(n=>({cat:String(n.categoria||"Geral"),t:String(n.titulo||""),d:String(n.resumo||""),src:String(n.fonte||""),date:String(n.data||""),url:String(n.url||""),real:true,id:String(n.url||n.titulo)}))}
+async function fetchNews(){const k=key();if(busy[k])return;busy[k]=true;delete erro[k];render();
+ try{cache[k]=await(mode==="site"?api():viaIA())}catch(e){erro[k]="Não foi possível buscar as notícias agora. Tente novamente em alguns minutos."}
+ busy[k]=false;render()}
+function base(){if(mode==="exemplo")return news();
+ const mine=news().filter(n=>n.cat==="Repórter Cidadão");return mine.concat(cache[key()]||[])}
+const filtered=()=>base().filter(n=>!hidden[n.id]&&(mode==="site"||cat==="Tudo"||n.cat===cat||n.cat==="Repórter Cidadão"));
+function card(n){const lk=!!likes[n.id];
+ const list=el("div",{className:"meta"},...(coms[n.id]||[]).map(t=>el("div",{textContent:"Você: "+t})));
+ const inp=el("input",{placeholder:"Escreva um comentário",ariaLabel:"Comentário",id:"c-"+n.id});
+ const f=el("form",{className:"row",hidden:true},inp,el("button",{textContent:"Enviar"}));
+ f.onsubmit=ev=>{ev.preventDefault();if(!inp.value.trim())return;(coms[n.id]??=[]).push(inp.value.trim());save("coms",coms);render()};
+ const like=el("button",{textContent:lk?"Curtido":"Curtir",onclick(){likes[n.id]=!lk;save("likes",likes);render()}});like.setAttribute("aria-pressed",lk);
+ const share=el("button",{textContent:"Copiar",onclick(){navigator.clipboard?.writeText(n.real?n.t+" "+n.url:n.t+" (não é notícia verificada)").then(()=>share.textContent="Copiado").catch(()=>share.textContent="Não foi possível copiar")}});
+ return el("article",{className:"card"},el("div",{className:"row meta"},el("span",{className:"tag",textContent:n.cat}),n.real?el("span",{textContent:n.date||""}):el("span",{className:"ex",textContent:n.cat==="Repórter Cidadão"?"NÃO VERIFICADO":"EXEMPLO"})),el("h3",{textContent:n.t}),el("div",{textContent:n.d}),el("div",{className:"meta",textContent:"Fonte: "+n.src}),/^https:\/\//.test(n.url||"")?el("a",{href:n.url,target:"_blank",rel:"noopener",textContent:"Ler matéria original"}):"",el("div",{className:"acts"},like,el("button",{textContent:"Comentar",onclick(){if(maior())f.hidden=!f.hidden}}),share,el("button",{textContent:"Denunciar",onclick(){hidden[n.id]=1;save("hidden",hidden);$("#status").textContent="Notícia ocultada neste aparelho.";render()}})),list,f)}
+let timer,playing=false;
+function stop(){playing=false;clearTimeout(timer);window.speechSynthesis?.cancel()}
+function jornal(box){const items=filtered(),line=el("div",{className:"lower",textContent:"Toque em começar para ouvir as manchetes."});let i=0;
+ const next=()=>{if(!playing)return;if(i>=items.length){line.textContent="Fim desta edição.";playing=false;return}
+  const it=items[i++],t=it.t+(it.d?". "+it.d:"");line.textContent=t;let done=false;const go=()=>{if(done)return;done=true;clearTimeout(timer);timer=setTimeout(next,700)};
+  if(window.speechSynthesis){const u=new SpeechSynthesisUtterance(t);u.lang="pt-BR";u.onend=go;speechSynthesis.speak(u);timer=setTimeout(go,9000)}else timer=setTimeout(go,4000)};
+ box.append(el("section",{className:"studio"},el("h2",{textContent:"Jornal de "+(tab==="Cidade"?city[0]:tab)}),line,el("div",{className:"row"},el("button",{className:"red",textContent:"Começar",onclick(){stop();playing=true;i=0;if(!items.length){line.textContent="Ainda não há notícias aqui. Tente a aba Brasil.";return}next()}}),el("button",{textContent:"Parar",onclick(){stop();line.textContent="Jornal parado."}}))))}
+let page="Início";
+const auto=()=>{if(mode==="site"&&page!=="Termos"&&!cache[key()]&&!busy[key()]&&!erro[key()])fetchNews()};
+function chips(list,cur,set){return el("div",{className:"chips"},...list.map(x=>{const b=el("button",{textContent:x,onclick(){stop();set(x);render();auto()}});b.setAttribute("aria-pressed",x===cur);return b}))}
+function render(){const v=$("#view");v.textContent="";
+ $("#local").textContent=city.filter(Boolean).join(" - ");
+ $("#ticker").textContent=mode==="exemplo"?"PLANTÃO (exemplo): acompanhe as notícias de "+city[0]:"PLANTÃO: "+(cache[key()]?.[0]?.t||"busque as notícias de "+city[0]);
+ $("#nav").replaceChildren(...["Início","Jornal","Publicar","Salvas"].map(p=>{const b=el("button",{textContent:p==="Salvas"?"Cidades":p,onclick(){stop();page=p;render();auto();scrollTo(0,0)}});b.setAttribute("aria-current",p===page);return b}));
+ $("#favs").replaceChildren(...favs.map(f=>el("button",{textContent:f.filter(Boolean).join(" - "),onclick(){pick(f)}})));
+ $("#aviso").textContent=mode==="site"?"Manchetes reunidas pelo Google Notícias. Confira sempre na fonte. Comentários e envios ficam só neste aparelho.":mode==="ia"?"Notícias buscadas na web por IA; pode haver erros, confira na fonte. Comentários e envios ficam só neste aparelho.":"Sem conexão com fontes: as notícias são exemplos inventados.";
+ if(page==="Termos"){v.append(el("div",{className:"card"},el("h3",{textContent:"Termos e privacidade"}),el("p",{textContent:"Comentar e publicar é só para maiores de 18 anos."}),el("p",{textContent:"Comentários, envios e favoritas ficam guardados neste aparelho. Para apagar, limpe os dados do site no navegador."}),el("p",{textContent:"A localização só é usada quando você toca em GPS, para achar sua cidade. Ela pode ser enviada a um serviço de mapas e de clima, e não é mostrada a outras pessoas."}),el("p",{textContent:"As notícias pertencem aos veículos citados. Confira a matéria original."}),el("button",{className:"red",textContent:"Tenho 18 anos ou mais e aceito",onclick(){save("maior",true);page="Início";render()}})));return}
+ if(page==="Publicar"){const t=el("input",{id:"pt",placeholder:"O que aconteceu? (título)",required:true,ariaLabel:"Título"}),d=el("textarea",{id:"pd",rows:4,placeholder:"Conte onde e quando",required:true,ariaLabel:"Detalhes"});
+  const f=el("form",{className:"card"},el("h3",{textContent:"Repórter Cidadão em "+city[0]}),t,d,el("button",{className:"red",textContent:"Enviar para verificação"}),el("div",{className:"meta",textContent:"Nesta demonstração o envio não sai do seu aparelho."}));
+  f.onsubmit=ev=>{ev.preventDefault();if(!maior())return;envios.unshift({n:Date.now(),city:city[0]+" - "+city[1],t:t.value,d:d.value});save("envios",envios);page="Início";tab="Cidade";cat="Tudo";render()};v.append(f);return}
+ if(page==="Salvas"){v.append(el("div",{className:"card"},el("h3",{textContent:"Escolha uma cidade"}),el("div",{className:"row"},...C.map(c=>el("button",{textContent:c[0]+" - "+c[1],onclick(){pick(c.slice(0,2))}})))));return}
+ v.append(chips(["Cidade","Estado","Brasil","Mundo"],tab,x=>tab=x),chips(CATS,cat,x=>cat=x));
+ if(page==="Jornal"){if(mode!=="exemplo"&&!cache[key()]){v.append(el("button",{className:"red",textContent:busy[key()]?"Buscando…":"Buscar notícias para o jornal",onclick:fetchNews}))}jornal(v);return}
+ const k=key(),items=filtered();
+ if(mode!=="exemplo"){if(busy[k])v.append(el("div",{className:"card",textContent:"Buscando notícias reais… pode levar um minuto."}));
+  else{if(erro[k])v.append(el("div",{className:"card",textContent:erro[k]}));
+   v.append(el("button",{className:"red",textContent:cache[k]?"Atualizar notícias":"Buscar notícias de "+(tab==="Cidade"?city[0]:scope()),onclick:fetchNews}))}
+  if(!cache[k]){v.append(...items.map(card));return}}
+ v.append(...(items.length?items.map(card):[el("div",{className:"card",textContent:"Ainda não há notícias aqui. Veja as abas Estado e Brasil ou envie a primeira em Publicar."})]))}
+function pick(c){stop();city=c.slice(0,2);save("cidade",city);page="Início";tab="Cidade";cat="Tudo";$("#status").textContent="";render();auto();tempo()}
+$("#lista").append(...C.map(c=>el("option",{value:c[0]+" - "+c[1]})));
+const norm=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
+$("#busca").onsubmit=ev=>{ev.preventDefault();const q=$("#cidade").value.trim();if(!q)return;const [n,u=""]=q.split(/\s*[-,\/]\s*(?=[A-Za-z]{2}$)/);
+ const hit=C.find(c=>norm(c[0])===norm(n)&&(!u||norm(c[1])===norm(u)));pick(hit||[n,u.toUpperCase()]);$("#cidade").value=""};
+$("#gps").onclick=()=>{const s=$("#status"),fail="O GPS não está disponível aqui. Digite sua cidade na busca.";
+ if(!navigator.geolocation){s.textContent=fail;return}s.textContent="Localizando...";
+ navigator.geolocation.getCurrentPosition(async p=>{const R=Math.PI/180,{latitude:a,longitude:o}=p.coords;
+  const km=c=>6371*Math.hypot((c[2]-a)*R,(c[3]-o)*R*Math.cos(a*R));const n=C.reduce((x,y)=>km(y)<km(x)?y:x);
+  try{const j=await(await fetch("https://api.bigdatacloud.net/data/reverse-geocode-client?latitude="+a+"&longitude="+o+"&localityLanguage=pt")).json();const nome=j.city||j.locality;
+   if(nome){pick([nome,(j.principalSubdivisionCode||"").split("-")[1]||""]);s.textContent="Você está em "+nome+".";return}}catch{}
+  pick(n);s.textContent="Cidade cadastrada mais próxima: "+n[0]+", a cerca de "+Math.round(km(n))+" km. Se não for a sua, use a busca."},()=>s.textContent=fail,{timeout:10000})};
+$("#fav").onclick=()=>{if(!favs.some(f=>f.join()===city.join())){favs.push(city);save("favs",favs);render()}};
+$("#priv").onclick=()=>{page="Termos";render();scrollTo(0,0)};
+async function tempo(){const b=$("#clima");b.hidden=true;if(mode!=="site")return;const c=city;
+ try{const g=await(await fetch("https://geocoding-api.open-meteo.com/v1/search?count=10&language=pt&countryCode=BR&name="+encodeURIComponent(c[0]))).json();
+  const l=g.results?.find(r=>r.admin1===UF[c[1]])||(c[1]?null:g.results?.[0]);if(!l)return;
+  const w=await(await fetch("https://api.open-meteo.com/v1/forecast?current=temperature_2m&daily=precipitation_probability_max&timezone=auto&latitude="+l.latitude+"&longitude="+l.longitude)).json();
+  if(c!==city)return;b.replaceChildren(el("h3",{textContent:"Clima agora: "+Math.round(w.current.temperature_2m)+" °C"}),el("div",{textContent:"Chance de chuva hoje: "+w.daily.precipitation_probability_max[0]+"%"}),el("a",{className:"meta",href:"https://open-meteo.com/",target:"_blank",rel:"noopener",textContent:"Dados: Open-Meteo"}));b.hidden=false}catch{}}
+async function start(){
+ try{const r=await fetch("api/noticias?ping=1");if(r.ok&&(await r.json()).ok)mode="site"}catch{}
+ if(mode!=="site"&&window.claude?.use){const s=await window.claude.use("sample");if(s){try{if((await s.limits()).webSearch){ai=s;mode="ia"}}catch{}}}
+ render();auto();tempo()}
+document.querySelectorAll("[data-z]").forEach(b=>b.onclick=()=>{z=Math.min(1.4,Math.max(.85,z+b.dataset.z*.1));document.documentElement.style.setProperty("--z",z)});
+render();start();
+</script>
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
+</body>
+</html>
