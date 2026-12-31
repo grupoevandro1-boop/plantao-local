@@ -14,8 +14,18 @@
     : E("span", { className: "x-var " + (v > 0 ? "x-sobe" : v < 0 ? "x-desce" : ""), textContent: (v > 0 ? "▲ +" : v < 0 ? "▼ " : "") + v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "%" });
 
   document.head.append(E("style", { textContent: `
-  #x-faixa{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;flex-shrink:0;min-width:0}
-  #x-faixa button{white-space:nowrap;flex-shrink:0;border-radius:999px;font-size:.9em}
+  #x-faixa{display:flex;align-items:center;height:40px;background:#0b192c;color:#e2e8f0;border-top:1px solid rgba(255,255,255,.08);border-bottom:1px solid rgba(255,255,255,.08);user-select:none}
+  #x-faixa .x-jan{flex:1;min-width:0;overflow:hidden}
+  #x-faixa .x-trilho{display:flex;width:max-content;animation:x-rola var(--x-dur,60s) linear infinite}
+  #x-faixa .x-grupo{display:flex;align-items:center}
+  #x-faixa .x-item{display:flex;align-items:center;gap:6px;white-space:nowrap;border:0;border-radius:0;background:none;color:inherit;font-size:13px;font-weight:500;letter-spacing:.2px;padding:0 0 0 20px;height:38px}
+  #x-faixa .x-item b{font-size:11px;font-weight:700;text-transform:uppercase;padding:2px 6px;border-radius:4px;background:var(--x-cor);color:var(--x-letra,#fff)}
+  #x-faixa .x-item::after{content:"•";color:rgba(255,255,255,.35);font-size:14px;padding-left:14px}
+  #x-faixa .x-pausa{flex-shrink:0;border:0;border-radius:0;background:#0b192c;color:#e2e8f0;min-width:44px;height:38px;padding:0 max(12px,env(safe-area-inset-right,0px)) 0 12px}
+  #x-faixa:active .x-trilho,#x-faixa.x-parada .x-trilho,#x-faixa:focus-within .x-jan:has(:focus-visible) .x-trilho{animation-play-state:paused}
+  @media(hover:hover){#x-faixa .x-jan:hover .x-trilho{animation-play-state:paused}}
+  @keyframes x-rola{to{transform:translateX(-50%)}}
+  @media(prefers-reduced-motion:reduce){#x-faixa .x-jan{overflow-x:auto}#x-faixa .x-trilho{animation:none}#x-faixa .x-grupo+.x-grupo,#x-faixa .x-pausa{display:none}}
   #x-painel{width:min(680px,100%);height:min(88vh,100%);max-width:100%;max-height:100%;padding:0;border:1px solid var(--line);border-radius:16px;background:var(--bg);color:var(--fg);overflow:hidden}
   #x-painel[open]{display:flex;flex-direction:column}
   #x-painel::backdrop{background:rgba(0,0,0,.6)}
@@ -36,8 +46,9 @@
   .x-previa{max-width:240px;width:100%;border-radius:12px;align-self:center}` }));
 
   const faixa = E("section", { id: "x-faixa" });
-  faixa.setAttribute("aria-label", "Mais seções");
-  main.insertBefore(faixa, document.getElementById("view"));
+  faixa.setAttribute("aria-label", "Resumo rápido: toque para abrir");
+  const tarjaPrincipal = document.querySelector(".ticker");
+  if (tarjaPrincipal) tarjaPrincipal.after(faixa); else main.insertBefore(faixa, document.getElementById("view"));
   const titulo = E("h2", { id: "x-titulo" });
   const fechar = E("button", { type: "button", textContent: "Fechar" });
   const abas = E("div", { id: "x-abas" });
@@ -52,10 +63,52 @@
   if (!SIGNOS.some(s => s[0] === meu)) meu = null;
   let visto = meu;
 
+  // Chamadas curtas da tarja. Só dados recebidos das fontes; sem dado, avisa.
+  const chamadas = { resumo: "carregando…", cripto: "carregando…", bolsa: "carregando…", moedas: "carregando…", loterias: "carregando…" };
+  const ROTULOS = [["resumo", "1 MIN", "#e11d48"], ["cripto", "CRIPTO", "#f59e0b", "#111827"], ["bolsa", "BOLSA", "#10b981", "#062b1f"], ["moedas", "CÂMBIO", "#2563eb"], ["loterias", "LOTERIAS", "#7c3aed"], ["horoscopo", "HORÓSCOPO", "#be185d"], ["salvas", "LER DEPOIS", "#475569"]];
+  let grupos = [];
   function desenharFaixa() {
-    const s = SIGNOS.find(x => x[0] === meu);
-    const lista = s ? [["horoscopo", s[2] + " " + s[1] + " ★"], ...SECOES.filter(x => x[0] !== "horoscopo")] : SECOES;
-    faixa.replaceChildren(...lista.map(([id, nome]) => E("button", { type: "button", textContent: nome, onclick: () => abrir(id) })));
+    const s = SIGNOS.find(x => x[0] === meu), n = salvas().length;
+    const texto = { ...chamadas, horoscopo: s ? s[2] + " " + s[1] + " ★ ver hoje" : "escolha seu signo", salvas: n ? n + (n === 1 ? " notícia salva" : " notícias salvas") : "suas notícias salvas" };
+    if (!grupos.length) {
+      grupos = [0, 1].map(copia => {
+        const g = E("div", { className: "x-grupo" }, ...ROTULOS.map(([id, nome, cor, letra]) => {
+          const b = E("button", { type: "button", className: "x-item", onclick: () => abrir(id) }, E("b", { textContent: nome }), E("span"));
+          b.dataset.id = id; b.style.setProperty("--x-cor", cor); if (letra) b.style.setProperty("--x-letra", letra); if (copia) b.tabIndex = -1;
+          return b;
+        }));
+        if (copia) g.setAttribute("aria-hidden", "true");
+        return g;
+      });
+      const pausa = E("button", { type: "button", className: "x-pausa", textContent: "❚❚", ariaLabel: "Pausar ou continuar o resumo" });
+      pausa.onclick = () => { pausa.textContent = faixa.classList.toggle("x-parada") ? "▶" : "❚❚"; };
+      faixa.replaceChildren(E("div", { className: "x-jan" }, E("div", { className: "x-trilho" }, ...grupos)), pausa);
+    }
+    // Atualiza só os textos, para a rolagem não voltar ao começo.
+    for (const g of grupos) for (const b of g.children) b.lastChild.textContent = texto[b.dataset.id];
+    const largura = grupos[0].scrollWidth;
+    if (largura) faixa.style.setProperty("--x-dur", Math.round(largura / 40) + "s"); // 40 px por segundo: leitura confortável
+  }
+  const seta = v => v === null || v === undefined ? "" : " " + (v > 0 ? "▲" : v < 0 ? "▼" : "•") + " " + Math.abs(v).toLocaleString("pt-BR", { maximumFractionDigits: 2 }) + "%";
+  const antigo = i => i.velho ? " (dado de " + hora(i.em) + ")" : "";
+  async function atualizarChamadas() {
+    const um = async (id, fn) => { try { chamadas[id] = await fn(); } catch { chamadas[id] = "indisponível agora"; } desenharFaixa(); };
+    const cota = (tipo, ids, fmt) => async () => {
+      const r = await dados(tipo, COTAS[tipo], "api/extras?tipo=" + tipo);
+      const l = r.itens.filter(i => ids.includes(i.id));
+      return l.length ? l.map(i => fmt(i) + seta(i.var) + antigo(i)).join(" | ") : "indisponível agora";
+    };
+    await Promise.all([
+      um("resumo", async () => { const m = await manchetes(); const t = m?.lista[0]?.titulo; if (!t) return "indisponível agora"; return (t.length > 70 ? t.slice(0, 69).trimEnd() + "…" : t) + (m.velho ? " (de " + hora(m.em) + ")" : ""); }),
+      um("cripto", cota("cripto", ["BTC"], i => "Bitcoin " + brl(i.brl, "BRL", 0))),
+      um("bolsa", cota("bolsa", ["IBOV"], i => "Ibovespa " + i.valor.toLocaleString("pt-BR", { maximumFractionDigits: 0 }))),
+      um("moedas", cota("moedas", ["USD", "EUR"], i => i.nome + " " + brl(i.valor))),
+      um("loterias", async () => {
+        const i = (await dados("loterias", LOT, "api/extras?tipo=loterias")).itens.find(x => x.id === "megasena");
+        if (!i) return "indisponível agora";
+        return atrasada(i.proximo) ? "resultado atrasado, toque para ver" : "Mega-Sena " + i.concurso + ": " + i.dezenas.join("-") + antigo(i);
+      })
+    ]);
   }
   function abrir(id) {
     atual = id;
@@ -132,6 +185,7 @@
       const tinha = estaSalva(n);
       const ok = gravar("nd_lerdepois", tinha ? salvas().filter(x => x.url !== n.url) : [{ titulo: n.titulo, fonte: n.fonte, url: n.url, data: n.data }, ...salvas()].slice(0, 100));
       if (!ok) { salvar.textContent = "Este navegador não deixou salvar"; return; }
+      desenharFaixa();
       if (atual === "salvas") desenhar(); else salvar.textContent = tinha ? "☆ Ler depois" : "★ Salva (remover)";
     };
     const cartao = E("div", { className: "card" });
@@ -251,4 +305,6 @@
   // Atualização automática só com o painel aberto e a tela visível (poupa os limites das fontes).
   setInterval(() => { if (painel.open && !document.hidden && ["cripto", "bolsa", "moedas", "loterias"].includes(atual)) desenhar(true); }, 60000);
   desenharFaixa();
+  atualizarChamadas();
+  setInterval(() => { if (!document.hidden) atualizarChamadas(); }, 60000);
 })();

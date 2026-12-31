@@ -70,7 +70,7 @@ with sync_playwright() as p:
         botao(pg, "Jornal").click()
         ok(f"aviso de ocultada some ao trocar de tela {w}", pg.inner_text("#status").strip() == "")
         for n in ("Em 1 minuto", "Cripto", "Bolsa", "Câmbio", "Loterias", "Horóscopo", "Ler depois"):
-            pg.locator("#x-faixa button", has_text=n).click(); pg.wait_for_timeout(150); botao(pg, "Fechar").click()
+            pg.locator("#x-faixa .x-grupo").first.locator("button", has_text=n.upper().replace("EM 1 MINUTO", "1 MIN")).dispatch_event("click"); pg.wait_for_timeout(150); botao(pg, "Fechar").click()
         ok(f"sem rolagem lateral {w}", pg.evaluate("document.documentElement.scrollWidth") <= w)
         ok(f"sem erros no console {w} {erros}", not erros)
         ctx.close()

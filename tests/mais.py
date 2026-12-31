@@ -27,7 +27,7 @@ with sync_playwright() as p:
         pg = ctx.new_page(); erros = []; pg.on("pageerror", lambda e: erros.append(str(e)))
         pg.goto("https://site.test/"); pg.wait_for_timeout(3000)
         pg.screenshot(path=f"/tmp/claude-0/y-home-{w}.png")
-        pg.locator("#x-faixa").get_by_role("button", name="Loterias").click(); pg.wait_for_timeout(400)
+        pg.locator("#x-faixa .x-item[data-id=loterias]").first.dispatch_event("click"); pg.wait_for_timeout(400)
         ok("loteria atrasada avisada", pg.inner_text("#x-corpo").count("Resultado atrasado") == 1)
         pg.locator("#x-painel").get_by_role("button", name="Fechar").click()
         pg.click("#y-abrir")
