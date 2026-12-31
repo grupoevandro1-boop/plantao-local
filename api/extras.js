@@ -75,7 +75,7 @@ export function parseHoroscopo(xml, signo, agora = Date.now()) {
     let url = tag(x, "link");
     try { url = new URL(url).searchParams.get("url") || url; } catch {}
     return { titulo: tag(x, "title"), resumo: tag(x, "description").slice(0, 320), fonte: tag(x, "News:Source"), url, t: +new Date(tag(x, "pubDate")) };
-  }).filter(n => /^https:\/\//.test(n.url) && agora - n.t < 2 * 864e5 && /horoscopo|signo|previs/.test(sem(n.titulo + " " + n.resumo)) && re.test(sem(n.titulo + " " + n.resumo)))
+  }).filter(n => /^https:\/\//.test(n.url) && agora - n.t < 2 * 864e5 && /horoscopo|signo/.test(sem(n.titulo + " " + n.resumo)) && re.test(sem(n.titulo + " " + n.resumo)))
     .sort((a, b) => b.t - a.t).slice(0, 4);
 }
 async function horoscopo(signo) {
