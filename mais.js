@@ -28,9 +28,13 @@
   const cartao = (...k) => E("div", { className: "card" }, ...k);
   const falha = texto => E("div", { className: "card y-aviso", role: "status" }, E("strong", { textContent: texto }), E("button", { type: "button", textContent: "Tentar de novo", onclick: () => desenhar() }));
 
-  async function jogos() {
+  async function dadosJogos() {
     const v = await comCache("nd_y_jogos", 6, async () => { const j = await buscar("api/mais?tipo=jogos"); if (!Array.isArray(j.itens)) throw new Error("resposta inválida"); return j; });
-    if (!v || new Date(v.em).toDateString() !== new Date().toDateString()) return [falha("Jogos indisponíveis agora.")];
+    return v && new Date(v.em).toDateString() === new Date().toDateString() ? v : null;
+  }
+  async function jogos() {
+    const v = await dadosJogos();
+    if (!v) return [falha("Jogos indisponíveis agora.")];
     const { itens, falharam = [] } = v.dados;
     return [quando(v),
       falharam.length ? E("p", { className: "meta", textContent: "Sem resposta agora: " + falharam.join(", ") + "." }) : null,
@@ -39,9 +43,8 @@
       E("p", { className: "meta", textContent: "Fonte: ESPN (não oficial)." })];
   }
 
-  async function previsao() {
-    const c = cidade();
-    const v = await comCache("nd_y_clima_" + c.join("-"), 6, async () => {
+  function dadosPrevisao(c) {
+    return comCache("nd_y_clima_" + c.join("-"), 6, async () => {
       const g = await buscar("https://geocoding-api.open-meteo.com/v1/search?count=10&language=pt&countryCode=BR&name=" + encodeURIComponent(c[0]));
       const l = g.results?.find(r => r.admin1 === UF[c[1]]) || (c[1] ? null : g.results?.[0]);
       if (!l) throw new Error("cidade não encontrada");
@@ -49,6 +52,9 @@
       if (!w.daily?.time?.length) throw new Error("sem previsão");
       return w.daily;
     });
+  }
+  async function previsao() {
+    const c = cidade(), v = await dadosPrevisao(c);
     if (!v) return [falha("Previsão indisponível para " + c[0] + ".")];
     const d = v.dados, n = x => Number.isFinite(x) ? Math.round(x) : "--";
     return [E("h3", { textContent: "7 dias em " + c.filter(Boolean).join(" - ") }), quando(v),
@@ -59,14 +65,21 @@
       E("p", { className: "meta", textContent: "Fonte: Open-Meteo.com. Para outra cidade, use a busca do topo." })];
   }
 
-  async function vagas() {
-    const c = cidade(), estado = UF[c[1]] || c[0];
-    const blocos = [["Vagas de emprego em " + c[0], "vagas de emprego " + c[0] + " " + (UF[c[1]] || "")], ["Concursos em " + estado, "concurso público inscrições abertas " + estado]];
-    const res = await Promise.all(blocos.map(([, q], i) => comCache("nd_y_vagas" + i + "_" + c.join("-"), 48, async () => {
-      const j = await buscar("api/noticias?q=" + encodeURIComponent(q));
+  function blocosVagas(c) {
+    const estado = UF[c[1]] || c[0];
+    return [["Vagas de emprego em " + c[0], "vagas de emprego " + c[0] + " " + (UF[c[1]] || "")], ["Concursos em " + estado, "concurso público inscrições abertas " + estado]];
+  }
+  function dadosVagas(c, i) {
+    return comCache("nd_y_vagas" + i + "_" + c.join("-"), 48, async () => {
+      const j = await buscar("api/noticias?q=" + encodeURIComponent(blocosVagas(c)[i][1]));
       if (!j.noticias?.length) throw new Error("vazio");
       return j.noticias.filter(x => String(x.url).startsWith("https://")).slice(0, 6);
-    })));
+    });
+  }
+  async function vagas() {
+    const c = cidade();
+    const blocos = blocosVagas(c);
+    const res = await Promise.all(blocos.map((_, i) => dadosVagas(c, i)));
     const partes = [E("p", { className: "meta", textContent: "São notícias sobre vagas e editais. Confirme no site oficial e nunca pague para se candidatar a uma vaga." })];
     res.forEach((v, i) => {
       partes.push(E("h3", { textContent: blocos[i][0] }));
@@ -124,7 +137,20 @@
 
   const SECOES = [["jogos", "Jogos", jogos], ["previsao", "Previsão", previsao], ["vagas", "Vagas e concursos", vagas], ["telefones", "Telefones úteis", telefones], ["calendario", "Calendário", calendario], ["frase", "Frase do dia", frase]];
   document.head.append(E("style", { textContent: `
-  #y-abrir{width:100%;flex-shrink:0;border-radius:999px;font-size:.9em}
+  #y-tarja{--y-f1:#eff6ff;--y-f2:#f8fafc;--y-t:#1e293b;--y-b:#dbeafe;display:flex;align-items:center;flex-shrink:0;min-width:0;height:42px;overflow:hidden;border:1px solid var(--y-b);border-radius:999px;background:linear-gradient(90deg,var(--y-f1),var(--y-f2));color:var(--y-t);box-shadow:0 2px 6px rgba(15,23,42,.05);user-select:none}
+  @media(prefers-color-scheme:dark){:root:not([data-theme="light"]) #y-tarja{--y-f1:#16294a;--y-f2:#1d2f4d;--y-t:#e6efff;--y-b:#2d4672}}
+  #y-tarja .y-selo{flex-shrink:0;height:100%;border:0;border-radius:0;background:linear-gradient(135deg,#0284c7,#1d4ed8);color:#fff;font-size:11px;font-weight:800;letter-spacing:.6px;padding:0 14px;box-shadow:2px 0 8px rgba(29,78,216,.18);z-index:1}
+  #y-tarja .y-jan{flex:1;min-width:0;overflow:hidden}
+  #y-tarja .y-trilho{display:flex;width:max-content;animation:y-rola var(--y-dur,45s) linear infinite}
+  #y-tarja .y-grupo{display:flex}
+  #y-tarja .y-item{display:flex;align-items:center;gap:6px;white-space:nowrap;border:0;border-radius:0;background:none;color:inherit;font-size:13px;font-weight:500;height:40px;padding:0 0 0 18px}
+  #y-tarja .y-item b{font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:var(--y-fundo);color:var(--y-cor)}
+  #y-tarja .y-item::after{content:"•";color:#94a3b8;padding-left:12px}
+  #y-tarja .y-pausa{flex-shrink:0;width:36px;height:36px;padding:0;border:0;border-radius:999px;background:transparent;color:inherit;font-size:11px}
+  #y-tarja:active .y-trilho,#y-tarja.y-toque .y-trilho,#y-tarja.y-parada .y-trilho,#y-tarja .y-jan:has(:focus-visible) .y-trilho{animation-play-state:paused}
+  @media(hover:hover){#y-tarja .y-jan:hover .y-trilho{animation-play-state:paused}}
+  @keyframes y-rola{to{transform:translateX(-50%)}}
+  @media(prefers-reduced-motion:reduce){#y-tarja .y-jan{overflow-x:auto}#y-tarja .y-trilho{animation:none}#y-tarja .y-grupo+.y-grupo,#y-tarja .y-pausa{display:none}}
   #y-painel{width:min(680px,100%);height:min(88vh,100%);max-width:100%;max-height:100%;padding:0;border:1px solid var(--line);border-radius:16px;background:var(--bg);color:var(--fg);overflow:hidden}
   #y-painel[open]{display:flex;flex-direction:column}#y-painel::backdrop{background:rgba(0,0,0,.6)}
   @media(max-width:600px){#y-painel{height:100%;width:100%;margin:0;border:0;border-radius:0}}
@@ -140,7 +166,64 @@
   painel.setAttribute("aria-labelledby", "y-titulo");
   document.body.append(painel);
   fechar.onclick = () => painel.close();
-  view.parentElement.insertBefore(E("button", { type: "button", id: "y-abrir", textContent: "Serviços: jogos, previsão, vagas e mais", onclick: () => { painel.showModal(); desenhar(); } }), view);
+  // Tarja de serviços: só mostra o que a fonte respondeu; sem resposta, avisa.
+  const abrir = id => { atual = id; if (!painel.open) painel.showModal(); desenhar(); };
+  const ROTULOS = [["jogos", "⚽ JOGOS", "#166534", "#dcfce7"], ["previsao", "🌦️ PREVISÃO", "#1e40af", "#dbeafe"], ["vagas", "💼 VAGAS", "#92400e", "#fef3c7"], ["telefones", "🚨 UTILIDADE PÚBLICA", "#6b21a8", "#f3e8ff"], ["calendario", "📅 CALENDÁRIO", "#9a3412", "#ffedd5"], ["frase", "💬 FRASE DO DIA", "#9d174d", "#fce7f3"]];
+  const textos = { jogos: "carregando…", previsao: "carregando…", vagas: "carregando…", telefones: "Polícia 190 · SAMU 192 · Bombeiros 193", calendario: "feriados e pagamentos", frase: "envie pelo WhatsApp" };
+  const tarja = E("section", { id: "y-tarja" });
+  tarja.setAttribute("aria-label", "Serviços: toque para abrir");
+  const grupos = [0, 1].map(copia => {
+    const g = E("div", { className: "y-grupo" }, ...ROTULOS.map(([id, nome, cor, fundo]) => {
+      const b = E("button", { type: "button", className: "y-item", onclick: () => abrir(id) }, E("b", { textContent: nome }), E("span"));
+      b.dataset.id = id; b.style.setProperty("--y-cor", cor); b.style.setProperty("--y-fundo", fundo); if (copia) b.tabIndex = -1;
+      return b;
+    }));
+    if (copia) g.setAttribute("aria-hidden", "true");
+    return g;
+  });
+  const pausa = E("button", { type: "button", className: "y-pausa", textContent: "❚❚", ariaLabel: "Pausar ou continuar os serviços" });
+  pausa.onclick = () => { pausa.textContent = tarja.classList.toggle("y-parada") ? "▶" : "❚❚"; };
+  tarja.append(E("button", { type: "button", className: "y-selo", textContent: "SERVIÇOS", onclick: () => abrir("jogos") }), E("div", { className: "y-jan" }, E("div", { className: "y-trilho" }, ...grupos)), pausa);
+  // Pausa enquanto o dedo (ou o mouse) está apertado sobre a tarja.
+  tarja.addEventListener("pointerdown", () => tarja.classList.add("y-toque"));
+  for (const ev of ["pointerup", "pointercancel", "pointerleave"]) tarja.addEventListener(ev, () => tarja.classList.remove("y-toque"));
+  view.parentElement.insertBefore(tarja, view);
+  function pintar() {
+    for (const g of grupos) for (const b of g.children) b.lastChild.textContent = textos[b.dataset.id];
+    const largura = grupos[0].scrollWidth;
+    if (largura) tarja.style.setProperty("--y-dur", Math.round(largura / 40) + "s");
+  }
+  const curto = t => t.length > 60 ? t.slice(0, 59).trimEnd() + "…" : t;
+  const antigo = v => v.velho ? " (de " + hora(v.em) + ")" : "";
+  let rodada = 0;
+  async function atualizarTarja() {
+    const n = ++rodada, c = cidade();
+    const um = async (id, fn) => { let t; try { t = await fn(); } catch { t = null; } if (n !== rodada) return; textos[id] = t || "indisponível agora"; pintar(); };
+    await Promise.all([
+      um("jogos", async () => {
+        const v = await dadosJogos();
+        if (!v) return null;
+        const j = v.dados.itens.find(x => x.situacao.startsWith("Ao vivo")) || v.dados.itens[0];
+        if (!j) return v.dados.falharam?.length ? "nenhum jogo nas competições que responderam" : "nenhum jogo hoje" + antigo(v);
+        const total = v.dados.itens.length;
+        return j.casa + " " + (j.placar || "x") + " " + j.fora + (total > 1 ? " · mais " + (total - 1) : "") + antigo(v);
+      }),
+      um("previsao", async () => {
+        const v = await dadosPrevisao(c);
+        if (!v) return null;
+        const d = v.dados, i = d.time.indexOf(iso());
+        if (i < 0) return null;
+        const num = x => Number.isFinite(x) ? Math.round(x) : "--";
+        return c[0] + " " + num(d.temperature_2m_min[i]) + "° a " + num(d.temperature_2m_max[i]) + "° · chuva " + num(d.precipitation_probability_max[i]) + "%" + antigo(v);
+      }),
+      um("vagas", async () => { const v = await dadosVagas(c, 0); return v?.dados[0] ? curto(v.dados[0].titulo) + antigo(v) : null; })
+    ]);
+  }
+  pintar();
+  atualizarTarja();
+  setInterval(() => { if (!document.hidden) atualizarTarja(); }, 120000);
+  const local = document.getElementById("local");
+  if (local) { let ultima = cidade().join(); new MutationObserver(() => { const c = cidade().join(); if (c !== ultima) { ultima = c; textos.previsao = textos.vagas = "carregando…"; pintar(); atualizarTarja(); } }).observe(local, { childList: true, characterData: true, subtree: true }); }
 
   let atual = "jogos", pedido = 0;
   async function desenhar(silencioso) {
