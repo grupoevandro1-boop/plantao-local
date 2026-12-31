@@ -1,0 +1,47 @@
+"""Testes dos serviços extras, com dados SIMULADOS. Rode com: python3 tests/mais.py"""
+import json, sys, time
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+RAIZ = Path(__file__).resolve().parent.parent
+TIPOS = {".js": "text/javascript", ".html": "text/html", ".png": "image/png"}
+falhas = []
+def ok(n, c):
+    if not c: falhas.append(n)
+with sync_playwright() as p:
+    nav = p.chromium.launch()
+    for w in (390, 1200):
+        st = {"fora": False}
+        def rota(r):
+            u = r.request.url
+            def js(o): r.fulfill(body=json.dumps(o), content_type="application/json", headers={"access-control-allow-origin": "*"})
+            if st["fora"] and ("api/" in u or "open-meteo" in u): return r.fulfill(status=502, body="{}")
+            if "api/mais" in u: return js({"itens": [{"liga": "Liga T", "casa": "Time A", "fora": "Time B", "placar": "1 x 0", "inicio": int(time.time()*1000), "situacao": "Encerrado"}], "falharam": []})
+            if "api/noticias" in u: return js({"ok": True, "noticias": [{"titulo": "TESTE vaga", "fonte": "T", "url": "https://ex.com/v", "data": "31/12/2026", "area": "Brasil"}]})
+            if "geocoding" in u: return js({"results": [{"admin1": "São Paulo", "latitude": 1, "longitude": 1}]})
+            if "forecast" in u and "forecast_days=7" in u: return js({"daily": {"time": [f"2027-01-0{i}" for i in range(1, 8)], "temperature_2m_max": [30]*7, "temperature_2m_min": [20]*7, "precipitation_probability_max": [50]*7, "precipitation_sum": [2.5]*7}})
+            if not u.startswith("https://site.test/"): return r.abort()
+            f = RAIZ / (u[18:].split("?")[0] or "index.html")
+            r.fulfill(body=f.read_bytes(), content_type=TIPOS.get(f.suffix, "text/plain")) if f.is_file() else r.abort()
+        ctx = nav.new_context(viewport={"width": w, "height": 844}, service_workers="block"); ctx.route("**/*", rota)
+        pg = ctx.new_page(); erros = []; pg.on("pageerror", lambda e: erros.append(str(e)))
+        pg.goto("https://site.test/"); pg.wait_for_timeout(3000)
+        pg.screenshot(path=f"/tmp/claude-0/y-home-{w}.png")
+        pg.click("#y-abrir")
+        corpo = lambda: pg.inner_text("#y-corpo")
+        def aba(n): pg.locator("#y-abas").get_by_role("button", name=n, exact=True).click(); pg.wait_for_timeout(350)
+        for n, esperado in (("Jogos", "Time A 1 x 0 Time B"), ("Previsão", "Chance de chuva 50%"), ("Vagas e concursos", "TESTE vaga"), ("Telefones úteis", "SAMU"), ("Calendário", "Confraternização Universal"), ("Frase do dia", "Enviar no WhatsApp")):
+            aba(n); ok(f"{n} {w}", esperado in corpo()); pg.screenshot(path=f"/tmp/claude-0/y-{n[:4]}-{w}.png")
+            ok(f"largura {n} {w}", pg.evaluate("(()=>{const c=document.getElementById('y-corpo');return c.scrollWidth<=c.clientWidth+1})()"))
+        aba("Calendário"); t = corpo()
+        ok("INSS atual", "Benefício de Dezembro/2026" in t and "final 1: 22/12" in t and "final 0: 08/01" in t)
+        ok("Bolsa Família janeiro", "NIS final 1: 18/01" in t and "4, 5, 6, 7, 8, 9, 0: 21/01" in t)
+        ok("12 telefones", (aba("Telefones úteis"), pg.locator(".y-fone").count())[1] == 12)
+        pg.get_by_role("button", name="Fechar").click(); ok("fecha", not pg.locator("#y-painel").is_visible())
+        ok("sem rolagem lateral", pg.evaluate("document.documentElement.scrollWidth") <= w)
+        st["fora"] = True; pg.evaluate("localStorage.clear()"); pg.click("#y-abrir")
+        for n in ("Jogos", "Previsão", "Vagas e concursos"):
+            aba(n); ok(f"{n} fora do ar avisa {w}", "ndisponíve" in corpo() and "TESTE" not in corpo() and "Time A" not in corpo())
+        ok(f"console {erros}", not erros); ctx.close()
+    nav.close()
+print("FALHOU: " + str(falhas) if falhas else "serviços extras: tudo passou")
+sys.exit(1 if falhas else 0)
