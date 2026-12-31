@@ -3,7 +3,7 @@ import json, sys, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 RAIZ = Path(__file__).resolve().parent.parent
-TIPOS = {".js": "text/javascript", ".html": "text/html", ".png": "image/png"}
+TIPOS = {".js": "text/javascript", ".css": "text/css", ".html": "text/html", ".png": "image/png"}
 falhas = []
 def ok(n, c):
     if not c: falhas.append(n)
