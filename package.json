@@ -1,1 +1,1 @@
-{"name":"plantao-local","private":true,"type":"module"}
+{"name":"plantao-local","private":true,"type":"module","scripts":{"test":"node --test tests/api.test.mjs","test:telas":"python3 tests/navegador.py"}}

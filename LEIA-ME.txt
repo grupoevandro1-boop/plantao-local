@@ -8,6 +8,13 @@ NOTÍCIAS DIÁRIAS - COMO COLOCAR NO AR
 6. Abra o endereço .vercel.app no celular e no PC.
 7. Para instalar: Chrome > menu > "Instalar app" ou "Adicionar à tela inicial". No iPhone: Safari > Compartilhar > Adicionar à Tela de Início.
 
+TESTES E FALHAS
+- npm test            testa as funções do servidor.
+- npm run test:telas  testa as telas no tamanho de celular e computador (precisa do Playwright).
+- Falhas do servidor: Vercel > projeto > Logs (procure [noticias] ou [extras]).
+- Falhas no aparelho: console do navegador, digite localStorage.nd_erros
+- Seções extras: CoinGecko, AwesomeAPI, Yahoo Finance, Caixa e horóscopo via Bing Notícias.
+
 ATENÇÃO
 - As notícias vêm do Bing Notícias e do Google Notícias (RSS), bom para testes e uso pessoal. Para ganhar dinheiro com o site, contrate uma API de notícias ou faça parceria com os veículos.
 - O plano grátis da Vercel e o clima grátis da Open-Meteo são para uso não comercial.
