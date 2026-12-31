@@ -395,6 +395,10 @@ async function tempo(){clima=null;climaErro=false;mostrarClima();if(mode!=="site
   const r=Math.round;if(c!==city)return;clima={temp:r(w.current.temperature_2m),cod:w.current.weather_code,dia:w.current.is_day,max:r(w.daily.temperature_2m_max[0]),min:r(w.daily.temperature_2m_min[0]),chuva:w.daily.precipitation_probability_max[0]??0}
  }catch{if(c!==city)return;climaErro=true}
  mostrarClima()}
+// Vira a data do topo quando o dia muda com o app aberto (sem redesenhar a tela).
+let diaVisto=new Date().toDateString();
+const virarDia=()=>{const d=new Date();if(d.toDateString()===diaVisto)return;diaVisto=d.toDateString();const n=$("#hoje").firstChild;if(n)n.textContent=d.toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"}).replace(/^./,x=>x.toUpperCase())};
+setInterval(virarDia,20000);document.addEventListener("visibilitychange",virarDia);
 async function start(){
  try{const r=await fetch("api/noticias?ping=1",{signal:AbortSignal.timeout(8000)});if(r.ok&&(await r.json()).ok)mode="site"}catch{}
  if(mode!=="site"&&!window.claude?.use)mode="site"; /* no site publicado nunca há notícias de exemplo: se a fonte falhar, avisa */

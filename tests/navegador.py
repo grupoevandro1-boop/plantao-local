@@ -99,6 +99,26 @@ with sync_playwright() as p:
     pg.evaluate("setTimeout(()=>{throw new Error('falha de teste')})"); pg.wait_for_timeout(300)
     ok("falha inesperada fica registrada", "falha de teste" in (pg.evaluate("localStorage.getItem('nd_erros')") or "")); ctx.close()
 
+    print("Virada do dia com o app aberto")
+    ctx = nav.new_context(viewport={"width": 390, "height": 800}, service_workers="block", timezone_id="America/Fortaleza")
+    ctx.route(lambda u: not u.startswith(BASE), lambda r: r.abort()); estado["api"] = "ok"
+    pg = ctx.new_page(); pg.clock.install(time="2026-12-31T23:59:00-03:00"); pg.goto(BASE); pg.wait_for_timeout(900)
+    pg.clock.fast_forward("03:00"); pg.wait_for_timeout(900)
+    ok("a data do topo vira à meia-noite", pg.inner_text("#hoje").startswith("Sexta-feira, 1 de janeiro")); ctx.close()
+
+    print("Letra maior")
+    ctx, pg, erros = abrir(390); pg.wait_for_timeout(2300)
+    medir = lambda: pg.evaluate("['#x-faixa .x-item span','#y-tarja .y-item span','#view .chips button'].map(q=>parseFloat(getComputedStyle(document.querySelector(q)).fontSize))")
+    antes = medir(); pg.evaluate("[1,1,1].forEach(()=>document.querySelector('[data-z=\\'1\\']').click())"); depois = medir()
+    ok(f"letra maior também aumenta as duas tarjas {antes} {depois}", all(d > x for x, d in zip(antes, depois)))
+    ok("letra maior sem rolagem lateral", pg.evaluate("document.documentElement.scrollWidth") <= 390); ctx.close()
+
+    print("Falhas das seções novas ficam registradas"); estado["api"] = "fora"
+    ctx, pg, erros = abrir(390); pg.wait_for_timeout(3000)
+    reg = pg.evaluate("localStorage.getItem('nd_erros')") or ""
+    ok("falha dos jogos registrada", "nd_y_jogos" in reg); ok("falha das cotações registrada", "nd_x_cripto" in reg); ctx.close()
+    estado["api"] = "ok"
+
     print("Foto ilustrativa indisponível")
     ctx = nav.new_context(service_workers="block"); n = {"c": 0}
     def externo(r):
