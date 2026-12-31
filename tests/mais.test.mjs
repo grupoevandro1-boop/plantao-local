@@ -12,10 +12,12 @@ test("jogos: fonte fora do ar não vira 'sem jogos'", async t => {
   assert.equal((await rodar({ tipo: "jogos" })).status, 502);
   assert.equal((await rodar({ tipo: "x" })).status, 400);
 });
-test("jogos: se o intervalo de datas for recusado, tenta só o dia; diagnóstico mostra o motivo", async t => {
-  t.mock.method(globalThis, "fetch", async u => /dates=\d{8}-/.test(u) ? { ok: false, status: 400 } : { ok: true, json: async () => ({ events: [] }) });
-  assert.equal((await rodar({ tipo: "jogos" })).status, 200);
+test("jogos: pede só um dia e o diagnóstico mostra o motivo das falhas", async t => {
+  const pedidos = [];
+  t.mock.method(globalThis, "fetch", async u => { pedidos.push(u); return u.includes("bra.1") ? { ok: false, status: 400 } : { ok: true, json: async () => ({ events: [] }) }; });
+  t.mock.method(console, "error", () => {});
   const d = await rodar({ tipo: "jogos", diag: "1" });
-  assert.equal(d.corpo.respondidas, 9);
+  assert.equal(d.corpo.respondidas, 8);
   assert.match(d.corpo.motivos[0], /status 400/);
+  assert.ok(pedidos.every(u => /dates=\d{8}$/.test(u)));
 });

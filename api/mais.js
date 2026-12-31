@@ -28,10 +28,8 @@ export default async function handler(req, res) {
   };
   const listas = await Promise.all(LIGAS.map(async ([id, nome]) => {
     try {
-      let j;
-      // Primeiro o intervalo de 3 dias; se a fonte recusar, tenta só o dia de hoje.
-      try { j = await pedir(id, `${d(agora - 864e5)}-${d(agora + 864e5)}`); }
-      catch (e) { motivos.push(id + " intervalo: " + e.message); j = await pedir(id, d(agora)); }
+      // A fonte recusa intervalo de datas (status 400): pede só o dia de hoje.
+      const j = await pedir(id, d(agora));
       const lista = parseJogos(j, nome, hoje);
       respondidas++;
       return lista;
