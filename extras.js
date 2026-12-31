@@ -18,9 +18,9 @@
   #x-faixa .x-jan{flex:1;min-width:0;overflow:hidden}
   #x-faixa .x-trilho{display:flex;width:max-content;animation:x-rola var(--x-dur,60s) linear infinite}
   #x-faixa .x-grupo{display:flex;align-items:center}
-  #x-faixa .x-item{display:flex;align-items:center;gap:6px;white-space:nowrap;border:0;border-radius:0;background:none;color:inherit;font-size:13px;font-weight:500;letter-spacing:.2px;padding:0 0 0 20px;height:38px}
-  #x-faixa .x-item b{font-size:11px;font-weight:700;text-transform:uppercase;padding:2px 6px;border-radius:4px;background:var(--x-cor);color:var(--x-letra,#fff)}
-  #x-faixa .x-item::after{content:"•";color:rgba(255,255,255,.35);font-size:14px;padding-left:14px}
+  #x-faixa .x-item{display:flex;align-items:center;gap:6px;white-space:nowrap;border:0;border-radius:0;background:none;color:inherit;font-size:.8125rem;font-weight:500;letter-spacing:.2px;padding:0 0 0 20px;height:38px}
+  #x-faixa .x-item b{font-size:.6875rem;font-weight:700;text-transform:uppercase;padding:2px 6px;border-radius:4px;background:var(--x-cor);color:var(--x-letra,#fff)}
+  #x-faixa .x-item::after{content:"•";color:rgba(255,255,255,.35);font-size:.875rem;padding-left:14px}
   #x-faixa .x-pausa{flex-shrink:0;border:0;border-radius:0;background:#0b192c;color:#e2e8f0;min-width:44px;height:38px;padding:0 max(12px,env(safe-area-inset-right,0px)) 0 12px}
   #x-faixa:active .x-trilho,#x-faixa.x-parada .x-trilho,#x-faixa:focus-within .x-jan:has(:focus-visible) .x-trilho{animation-play-state:paused}
   @media(hover:hover){#x-faixa .x-jan:hover .x-trilho{animation-play-state:paused}}

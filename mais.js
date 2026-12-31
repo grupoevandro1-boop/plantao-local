@@ -139,14 +139,14 @@
   document.head.append(E("style", { textContent: `
   #y-tarja{--y-f1:#eff6ff;--y-f2:#f8fafc;--y-t:#1e293b;--y-b:#dbeafe;display:flex;align-items:center;flex-shrink:0;min-width:0;height:42px;overflow:hidden;border:1px solid var(--y-b);border-radius:999px;background:linear-gradient(90deg,var(--y-f1),var(--y-f2));color:var(--y-t);box-shadow:0 2px 6px rgba(15,23,42,.05);user-select:none}
   @media(prefers-color-scheme:dark){:root:not([data-theme="light"]) #y-tarja{--y-f1:#16294a;--y-f2:#1d2f4d;--y-t:#e6efff;--y-b:#2d4672}}
-  #y-tarja .y-selo{flex-shrink:0;height:100%;border:0;border-radius:0;background:linear-gradient(135deg,#0284c7,#1d4ed8);color:#fff;font-size:11px;font-weight:800;letter-spacing:.6px;padding:0 14px;box-shadow:2px 0 8px rgba(29,78,216,.18);z-index:1}
+  #y-tarja .y-selo{flex-shrink:0;height:100%;border:0;border-radius:0;background:linear-gradient(135deg,#0284c7,#1d4ed8);color:#fff;font-size:.6875rem;font-weight:800;letter-spacing:.6px;padding:0 14px;box-shadow:2px 0 8px rgba(29,78,216,.18);z-index:1}
   #y-tarja .y-jan{flex:1;min-width:0;overflow:hidden}
   #y-tarja .y-trilho{display:flex;width:max-content;animation:y-rola var(--y-dur,45s) linear infinite}
   #y-tarja .y-grupo{display:flex}
-  #y-tarja .y-item{display:flex;align-items:center;gap:6px;white-space:nowrap;border:0;border-radius:0;background:none;color:inherit;font-size:13px;font-weight:500;height:40px;padding:0 0 0 18px}
-  #y-tarja .y-item b{font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:var(--y-fundo);color:var(--y-cor)}
+  #y-tarja .y-item{display:flex;align-items:center;gap:6px;white-space:nowrap;border:0;border-radius:0;background:none;color:inherit;font-size:.8125rem;font-weight:500;height:40px;padding:0 0 0 18px}
+  #y-tarja .y-item b{font-size:.6875rem;font-weight:700;padding:2px 7px;border-radius:999px;background:var(--y-fundo);color:var(--y-cor)}
   #y-tarja .y-item::after{content:"•";color:#94a3b8;padding-left:12px}
-  #y-tarja .y-pausa{flex-shrink:0;width:36px;height:36px;padding:0;border:0;border-radius:999px;background:transparent;color:inherit;font-size:11px}
+  #y-tarja .y-pausa{flex-shrink:0;width:36px;height:36px;padding:0;border:0;border-radius:999px;background:transparent;color:inherit;font-size:.6875rem}
   #y-tarja:active .y-trilho,#y-tarja.y-toque .y-trilho,#y-tarja.y-parada .y-trilho,#y-tarja .y-jan:has(:focus-visible) .y-trilho{animation-play-state:paused}
   @media(hover:hover){#y-tarja .y-jan:hover .y-trilho{animation-play-state:paused}}
   @keyframes y-rola{to{transform:translateX(-50%)}}
