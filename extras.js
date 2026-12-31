@@ -99,12 +99,15 @@
     bolsa: i => [E("span", { className: "x-valor", textContent: i.un === "BRL" ? brl(i.valor) : i.valor.toLocaleString("pt-BR", { maximumFractionDigits: 0 }) + " pts" }), pct(i.var)],
   };
   const cartaoCota = tipo => i => E("div", { className: "card" }, E("strong", { textContent: i.nome + " (" + i.id + ")" }), E("div", { className: "x-linha" }, ...valores[tipo](i)), rodape(i));
+  // Se a data do próximo sorteio já passou, a fonte está atrasada: avisar em vez de parecer atual.
+  const atrasada = p => { const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(p || ""); return !!m && new Date(+m[3], +m[2] - 1, +m[1]) < new Date(new Date().setHours(0, 0, 0, 0)); };
   const cartaoLoteria = i => E("div", { className: "card" },
+    atrasada(i.proximo) && E("div", { className: "card x-aviso", role: "status" }, E("strong", { textContent: "Resultado atrasado: já houve sorteio em " + i.proximo + "." }), E("a", { href: "https://loterias.caixa.gov.br", target: "_blank", rel: "noopener noreferrer", textContent: "Ver no site da Caixa" })),
     E("strong", { textContent: i.nome + " · concurso " + i.concurso }),
     E("div", { className: "meta", textContent: "Sorteio de " + i.data }),
     E("div", { className: "x-bolas" }, ...i.dezenas.map(d => E("span", { textContent: d }))),
     E("div", { textContent: i.acumulou === null ? "Acumulação: não informada" : i.acumulou ? "ACUMULOU" : "Não acumulou" }),
-    E("div", { textContent: "Prêmio estimado do próximo: " + (i.premio ? brl(i.premio) : "não informado") + (i.proximo ? " (" + i.proximo + ")" : "") }),
+    E("div", { textContent: "Prêmio estimado do próximo: " + (i.premio ? brl(i.premio) : "não informado") + (i.proximo && !atrasada(i.proximo) ? " (" + i.proximo + ")" : "") }),
     rodape(i));
 
   // Manchetes reais (mesma fonte da tarja).
