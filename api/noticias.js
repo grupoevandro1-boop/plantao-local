@@ -1,4 +1,5 @@
 const dec = s => s.replace(/<!\[CDATA\[|\]\]>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, "&").replace(/&#(x?)([0-9a-f]+);/gi, (m, x, n) => { try { return String.fromCodePoint(parseInt(n, x ? 16 : 10)); } catch { return m; } }).replace(/&nbsp;/g, " ");
+const registrar = e => console.error("[noticias]", e?.message || e); // aparece nos logs da Vercel
 const tag = (x, t) => dec((x.match(new RegExp(`<${t}[^>]*>([\\s\\S]*?)</${t}>`)) || [])[1] || "").trim();
 
 export function parse(xml) {
@@ -63,8 +64,8 @@ export default async function handler(req, res) {
     const partes = await Promise.all([["Brasil", "brasil", 8], ["Mundo", "mundo", 5]].map(async ([area, k, max]) => {
       const [g1, google] = DESTAQUES[k];
       let lista = [];
-      try { lista = parse(await baixar(google)); } catch {}
-      if (!lista.length) { try { lista = parseG1(await baixar(g1)); } catch {} }
+      try { lista = parse(await baixar(google)); } catch (e) { registrar(e); }
+      if (!lista.length) { try { lista = parseG1(await baixar(g1)); } catch (e) { registrar(e); } }
       return lista.slice(0, max).map(n => ({ ...n, area }));
     }));
     const noticias = partes.flat();
@@ -75,8 +76,8 @@ export default async function handler(req, res) {
   if (Object.hasOwn(DESTAQUES, req.query.destaque)) {
     const [g1, google] = DESTAQUES[req.query.destaque];
     let lista = [];
-    try { lista = parseG1(await baixar(g1)); } catch {}
-    if (!lista.length) { try { lista = parse(await baixar(google)).slice(0, 4); } catch {} }
+    try { lista = parseG1(await baixar(g1)); } catch (e) { registrar(e); }
+    if (!lista.length) { try { lista = parse(await baixar(google)).slice(0, 4); } catch (e) { registrar(e); } }
     if (!lista.length) return res.status(502).json({ erro: "fonte indisponivel" });
     res.setHeader("Cache-Control", "s-maxage=45, stale-while-revalidate=15");
     return res.status(200).json({ noticias: lista });
@@ -85,13 +86,13 @@ export default async function handler(req, res) {
   let noticias = [];
   try {
     noticias = parseBing(await baixar(`https://www.bing.com/news/search?q=${encodeURIComponent(q)}&format=rss&setlang=pt-br&cc=br&mkt=pt-BR`));
-  } catch {}
+  } catch (e) { registrar(e); }
   if (noticias.length < 4) {
     try {
       const g = parse(await baixar(`https://news.google.com/rss/search?q=${encodeURIComponent(q + " when:7d")}&hl=pt-BR&gl=BR&ceid=BR:pt-419`));
       const vistos = new Set(noticias.map(n => n.titulo.toLowerCase()));
       noticias = noticias.concat(g.filter(n => !vistos.has(n.titulo.toLowerCase()))).slice(0, 15);
-    } catch {}
+    } catch (e) { registrar(e); }
   }
   if (!noticias.length) return res.status(502).json({ erro: "fonte indisponivel" });
   await completarFotos(noticias);
