@@ -217,7 +217,8 @@ const TPL=[["Clima e Trânsito","Obra altera trânsito no centro de {c}","Exempl
 const GERAL={Estado:[["Economia","Feira de negócios reúne produtores de {e}"],["Segurança","Operação nas estradas de {e} reforça fiscalização"],["Clima e Trânsito","Previsão de chuva pede atenção em {e}"]],Brasil:[["Economia","Mercado acompanha novos dados de inflação"],["Política","Congresso prepara pauta do próximo ano"],["Esporte","Clubes anunciam reforços para a temporada"]],Mundo:[["Economia","Bolsas internacionais encerram o ano em observação"],["Política","Líderes discutem acordo comercial"],["Saúde","Pesquisadores apresentam estudo sobre prevenção"]]};
 let city=load("cidade",C[0].slice(0,2)),tab="Cidade",cat="Tudo",favs=load("favs",[]),likes=load("likes",{}),coms=load("coms",{}),envios=load("envios",[]),hidden=load("hidden",{}),z=load("letra",1);
 document.documentElement.style.setProperty("--z",z);
-const maior=()=>{if(load("maior",false))return true;page="Termos";render();scrollTo(0,0);return false};
+let antes="Início",rascunho={t:"",d:""};
+const maior=()=>{if(load("maior",false))return true;antes=page;page="Termos";render();scrollTo(0,0);return false};
 function news(){const [c,e]=city;
  if(tab==="Cidade"){const known=C.some(x=>x[0]===c&&x[1]===e);
   const mine=envios.filter(x=>x.city===c+" - "+e).map(x=>({cat:"Repórter Cidadão",t:x.t,d:x.d,src:"Enviado por você · em verificação",id:"u"+x.n}));
@@ -280,10 +281,11 @@ function render(){const v=$("#view");v.textContent="";
  $("#nav").replaceChildren(...["Início","Jornal","Publicar","Salvas"].map(p=>{const b=el("button",{onclick(){stop();page=p;render();auto();scrollTo(0,0)}});b.append(icon({"Início":"home",Jornal:"play",Publicar:"plus",Salvas:"pin"}[p]),p==="Salvas"?"Cidades":p);b.setAttribute("aria-current",p===page);return b}));
  $("#favs").replaceChildren(...favs.map(f=>el("button",{textContent:f.filter(Boolean).join(" - "),onclick(){pick(f)}})));
  $("#aviso").textContent=mode==="site"?"Notícias reunidas de g1, Bing e Google Notícias. Clima: Open-Meteo.com. Fotos ilustrativas: Wikimedia Commons. Confira sempre na fonte. Comentários e envios ficam só neste aparelho.":mode==="ia"?"Notícias buscadas na web por IA; pode haver erros, confira na fonte. Comentários e envios ficam só neste aparelho.":"Sem conexão com fontes: as notícias são exemplos inventados.";
- if(page==="Termos"){v.append(el("div",{className:"card"},el("h3",{textContent:"Termos e privacidade"}),el("p",{textContent:"Comentar e publicar é só para maiores de 18 anos."}),el("p",{textContent:"Comentários, envios e favoritas ficam guardados neste aparelho. Para apagar, limpe os dados do site no navegador."}),el("p",{textContent:"A localização só é usada quando você toca em GPS, para achar sua cidade. Ela pode ser enviada a um serviço de mapas e de clima, e não é mostrada a outras pessoas."}),el("p",{textContent:"As notícias pertencem aos veículos citados. Confira a matéria original."}),el("button",{className:"red",textContent:"Tenho 18 anos ou mais e aceito",onclick(){save("maior",true);page="Início";render()}})));return}
+ if(page==="Termos"){v.append(el("div",{className:"card"},el("h3",{textContent:"Termos e privacidade"}),el("p",{textContent:"Comentar e publicar é só para maiores de 18 anos."}),el("p",{textContent:"Comentários, envios e favoritas ficam guardados neste aparelho. Para apagar, limpe os dados do site no navegador."}),el("p",{textContent:"A localização só é usada quando você toca em GPS, para achar sua cidade. Ela pode ser enviada a um serviço de mapas e de clima, e não é mostrada a outras pessoas."}),el("p",{textContent:"As notícias pertencem aos veículos citados. Confira a matéria original."}),el("button",{className:"red",textContent:"Tenho 18 anos ou mais e aceito",onclick(){save("maior",true);page=antes;antes="Início";render()}})));return}
  if(page==="Publicar"){const t=el("input",{id:"pt",placeholder:"O que aconteceu? (título)",required:true,ariaLabel:"Título"}),d=el("textarea",{id:"pd",rows:4,placeholder:"Conte onde e quando",required:true,ariaLabel:"Detalhes"});
   const f=el("form",{className:"card"},el("h3",{textContent:"Repórter Cidadão em "+city[0]}),t,d,el("button",{className:"red",textContent:"Enviar para verificação"}),el("div",{className:"meta",textContent:"Nesta demonstração o envio não sai do seu aparelho."}));
-  f.onsubmit=ev=>{ev.preventDefault();if(!maior())return;envios.unshift({n:Date.now(),city:city[0]+" - "+city[1],t:t.value,d:d.value});save("envios",envios);page="Início";tab="Cidade";cat="Tudo";render()};v.append(f);return}
+  t.value=rascunho.t;d.value=rascunho.d;f.oninput=()=>{rascunho={t:t.value,d:d.value}};
+  f.onsubmit=ev=>{ev.preventDefault();if(!maior())return;rascunho={t:"",d:""};envios.unshift({n:Date.now(),city:city[0]+" - "+city[1],t:t.value,d:d.value});save("envios",envios);page="Início";tab="Cidade";cat="Tudo";render()};v.append(f);return}
  if(page==="Salvas"){v.append(el("div",{className:"card"},el("h3",{textContent:"Escolha uma cidade"}),el("div",{className:"row"},...C.map(c=>el("button",{textContent:c[0]+" - "+c[1],onclick(){pick(c.slice(0,2))}})))));return}
  v.append(chips(["Cidade","Estado","Brasil","Mundo"],tab,x=>tab=x),chips(CATS,cat,x=>cat=x));
  if(page==="Início")destaques(v);
@@ -374,7 +376,7 @@ $("#gps").onclick=()=>{const s=$("#status"),fail="O GPS não está disponível a
    if(nome){pick([nome,(j.principalSubdivisionCode||"").split("-")[1]||""]);s.textContent="Você está em "+nome+".";return}}catch{}
   pick(n);s.textContent="Cidade cadastrada mais próxima: "+n[0]+", a cerca de "+Math.round(km(n))+" km. Se não for a sua, use a busca."},()=>s.textContent=fail,{timeout:10000})};
 $("#fav").onclick=()=>{const i=favs.findIndex(f=>f.join()===city.join());if(i<0)favs.push(city);else favs.splice(i,1);save("favs",favs);render()};
-$("#priv").onclick=()=>{page="Termos";render();scrollTo(0,0)};
+$("#priv").onclick=()=>{antes="Início";page="Termos";render();scrollTo(0,0)};
 let clima=null,climaErro=false;
 function mostrarClima(){const b=$("#agora");if(!b)return;
  if(mode!=="site"){b.replaceChildren(el("span",{className:"cl-ico",textContent:"🌡️"}),el("span",{},el("b",{textContent:"--°C"}),el("small",{textContent:"Clima disponível no site publicado"})));return}
