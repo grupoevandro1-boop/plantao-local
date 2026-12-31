@@ -389,7 +389,8 @@ async function tempo(){clima=null;climaErro=false;mostrarClima();if(mode!=="site
  }catch{if(c!==city)return;climaErro=true}
  mostrarClima()}
 async function start(){
- try{const r=await fetch("api/noticias?ping=1");if(r.ok&&(await r.json()).ok)mode="site"}catch{}
+ try{const r=await fetch("api/noticias?ping=1",{signal:AbortSignal.timeout(8000)});if(r.ok&&(await r.json()).ok)mode="site"}catch{}
+ if(mode!=="site"&&!window.claude?.use)mode="site"; /* no site publicado nunca há notícias de exemplo: se a fonte falhar, avisa */
  if(mode!=="site"&&window.claude?.use){const s=await window.claude.use("sample");if(s){try{if((await s.limits()).webSearch){ai=s;mode="ia"}}catch{}}}
  render();auto();tempo();if(mode==="site"){iniciarFotos();buscarDestaques();buscarTarja();const aCada=()=>{if(!document.hidden){buscarTarja();buscarDestaques();atualizarPagina()}};setInterval(aCada,50000);document.addEventListener("visibilitychange",aCada);setInterval(tempo,900000)}}
 document.querySelectorAll("[data-z]").forEach(b=>b.onclick=()=>{z=Math.min(1.4,Math.max(.85,z+b.dataset.z*.1));document.documentElement.style.setProperty("--z",z);save("letra",z)});
