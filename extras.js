@@ -132,7 +132,7 @@
       const j = await buscar(url);
       if (!Array.isArray(j.itens) || !j.itens.length) throw new Error("vazio");
       novos = j.itens; em = j.em || Date.now();
-    } catch {}
+    } catch (e) { window.anotar?.(chave + ": " + e.message); }
     const mapa = { ...guardado };
     novos.forEach((i, n) => { mapa[i.id ?? n] = { ...i, em }; });
     gravar(chave, mapa);
@@ -171,7 +171,8 @@
       const v = { em: Date.now(), lista: j.noticias.filter(n => n.titulo && https(n.url)) };
       gravar("nd_x_manchetes", v);
       return v;
-    } catch {
+    } catch (e) {
+      window.anotar?.("nd_x_manchetes: " + e.message);
       const v = ler("nd_x_manchetes", null);
       return v && { ...v, velho: true };
     }

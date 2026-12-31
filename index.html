@@ -209,6 +209,7 @@ if(visto)return a.remove();a.onclick=()=>a.remove();setTimeout(()=>a.remove(),27
 <script>
 // Registro de falhas: guarda as 20 últimas neste aparelho (localStorage "nd_erros").
 const anotar=m=>{try{const l=JSON.parse(localStorage.getItem("nd_erros")||"[]");l.push({q:new Date().toISOString(),m:String(m).slice(0,300)});localStorage.setItem("nd_erros",JSON.stringify(l.slice(-20)))}catch{}};
+window.anotar=anotar; /* usado pelas seções extras */
 addEventListener("error",e=>anotar(e.message));addEventListener("unhandledrejection",e=>anotar(e.reason?.message||e.reason));
 const $=s=>document.querySelector(s);
 const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
