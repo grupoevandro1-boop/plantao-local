@@ -376,7 +376,7 @@ $("#gps").onclick=()=>{const s=$("#status"),fail="O GPS não está disponível a
   const km=c=>6371*Math.hypot((c[2]-a)*R,(c[3]-o)*R*Math.cos(a*R));const n=C.reduce((x,y)=>km(y)<km(x)?y:x);
   try{const j=await(await pedir("https://api.bigdatacloud.net/data/reverse-geocode-client?latitude="+a+"&longitude="+o+"&localityLanguage=pt")).json();const nome=j.city||j.locality;
    if(nome){pick([nome,(j.principalSubdivisionCode||"").split("-")[1]||""]);s.textContent="Você está em "+nome+".";return}}catch{}
-  pick(n);s.textContent="Cidade cadastrada mais próxima: "+n[0]+", a cerca de "+Math.round(km(n))+" km. Se não for a sua, use a busca."},()=>s.textContent=fail,{timeout:10000})};
+  pick(n);s.textContent="Cidade cadastrada mais próxima: "+n[0]+", a cerca de "+Math.round(km(n))+" km. Se não for a sua, use a busca."},e=>s.textContent=e.code===1?"Você não permitiu o uso da localização. Libere nas configurações do navegador ou digite sua cidade na busca.":e.code===3?"O GPS demorou demais. Tente de novo ou digite sua cidade na busca.":fail,{timeout:10000})};
 $("#fav").onclick=()=>{const i=favs.findIndex(f=>f.join()===city.join());if(i<0)favs.push(city);else favs.splice(i,1);save("favs",favs);render()};
 $("#priv").onclick=()=>{antes="Início";page="Termos";render();scrollTo(0,0)};
 let clima=null,climaErro=false;
