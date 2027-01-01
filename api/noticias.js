@@ -1,3 +1,5 @@
+import { buscarExtras, juntar, diagnosticar } from "./_fontes.js";
+
 const dec = s => s.replace(/<!\[CDATA\[|\]\]>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, "&").replace(/&#(x?)([0-9a-f]+);/gi, (m, x, n) => { try { return String.fromCodePoint(parseInt(n, x ? 16 : 10)); } catch { return m; } }).replace(/&nbsp;/g, " ");
 const registrar = e => console.error("[noticias]", e?.message || e); // aparece nos logs da Vercel
 const tag = (x, t) => dec((x.match(new RegExp(`<${t}[^>]*>([\\s\\S]*?)</${t}>`)) || [])[1] || "").trim();
@@ -59,6 +61,7 @@ async function baixar(url, limite = 6000) {
 
 export default async function handler(req, res) {
   if (req.query.ping) return res.status(200).json({ ok: true });
+  if (req.query.diag === "fontes") return res.status(200).json({ fontes: await diagnosticar() });
   // Tarja: as principais do dia, na ordem de importância do Google Notícias (g1 de reserva).
   if (req.query.tarja) {
     const partes = await Promise.all([["Brasil", "brasil", 8], ["Mundo", "mundo", 5]].map(async ([area, k, max]) => {
@@ -84,6 +87,7 @@ export default async function handler(req, res) {
   }
   const q = String(req.query.q || "Brasil").slice(0, 120);
   let noticias = [];
+  const extras = buscarExtras(q, registrar); // fontes extras, em paralelo
   try {
     noticias = parseBing(await baixar(`https://www.bing.com/news/search?q=${encodeURIComponent(q)}&format=rss&setlang=pt-br&cc=br&mkt=pt-BR`));
   } catch (e) { registrar(e); }
@@ -94,6 +98,7 @@ export default async function handler(req, res) {
       noticias = noticias.concat(g.filter(n => !vistos.has(n.titulo.toLowerCase()))).slice(0, 15);
     } catch (e) { registrar(e); }
   }
+  noticias = juntar(noticias, await extras);
   if (!noticias.length) return res.status(502).json({ erro: "fonte indisponivel" });
   await completarFotos(noticias);
   res.setHeader("Cache-Control", "s-maxage=45, stale-while-revalidate=15");
