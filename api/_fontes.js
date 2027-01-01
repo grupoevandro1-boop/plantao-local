@@ -10,7 +10,7 @@ export const NOVAS_FONTES = {
     Tudo: [AB("ultimasnoticias"), ["https://feeds.folha.uol.com.br/emcimadahora/rss091.xml", "Folha de S.Paulo"], ["https://admin.cnnbrasil.com.br/feed/", "CNN Brasil"]],
     Economia: [AB("economia"), ["https://www.infomoney.com.br/feed/", "InfoMoney"], ["https://g1.globo.com/rss/g1/economia/", "g1"]],
     "Política": [AB("politica"), ["https://g1.globo.com/rss/g1/politica", "g1"]],
-    "Saúde": [AB("saude"), ["https://g1.globo.com/rss/g1/ciencia-e-saude/", "g1"]],
+    "Saúde": [AB("saude")],
   },
   mundo: [AB("internacional"), ["https://feeds.bbci.co.uk/portuguese/rss.xml", "BBC News Brasil"], ["https://news.un.org/feed/subscribe/pt/news/all/rss.xml", "ONU News"]],
 };
