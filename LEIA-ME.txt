@@ -19,3 +19,7 @@ ATENÇÃO
 - As notícias vêm do Bing Notícias e do Google Notícias (RSS), bom para testes e uso pessoal. Para ganhar dinheiro com o site, contrate uma API de notícias ou faça parceria com os veículos.
 - O plano grátis da Vercel e o clima grátis da Open-Meteo são para uso não comercial.
 - Ainda não há login, comentários compartilhados, verificação de envios nem painel de administrador. Isso exige um banco de dados.
+
+FONTES EXTRAS DE NOTÍCIAS
+Ficam em api/_fontes.js (endereço + nome do veículo). Somam à busca do Bing/Google em Maranhão, Brasil e Mundo.
+Para conferir se estão respondendo: abra /api/noticias?diag=fontes no site publicado.

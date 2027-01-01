@@ -10,7 +10,7 @@ export function parse(xml) {
     let titulo = tag(x, "title");
     if (fonte && titulo.endsWith(" - " + fonte)) titulo = titulo.slice(0, -(fonte.length + 3));
     const d = new Date(tag(x, "pubDate"));
-    return { titulo, fonte, url: tag(x, "link"), data: isNaN(d) ? "" : d.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) };
+    return { titulo, fonte, url: tag(x, "link"), data: isNaN(d) ? "" : d.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }), t: +d || 0 };
   });
 }
 
@@ -61,7 +61,10 @@ async function baixar(url, limite = 6000) {
 
 export default async function handler(req, res) {
   if (req.query.ping) return res.status(200).json({ ok: true });
-  if (req.query.diag === "fontes") return res.status(200).json({ fontes: await diagnosticar() });
+  if (req.query.diag === "fontes") {
+    res.setHeader("Cache-Control", "s-maxage=300");
+    return res.status(200).json({ fontes: await diagnosticar() });
+  }
   // Tarja: as principais do dia, na ordem de importância do Google Notícias (g1 de reserva).
   if (req.query.tarja) {
     const partes = await Promise.all([["Brasil", "brasil", 8], ["Mundo", "mundo", 5]].map(async ([area, k, max]) => {

@@ -36,3 +36,32 @@ test("soma as fontes extras mesmo com a busca principal fora do ar, e cidade só
   assert.equal(r.status, 200);
   assert.deepEqual(r.corpo.noticias.map(n => [n.titulo, n.fonte]), [["Obra em Bacabal começa", "Imirante"]]);
 });
+
+const pedido = async (q, respostas) => {
+  const original = globalThis.fetch;
+  globalThis.fetch = async u => {
+    const corpo = respostas(String(u));
+    return corpo == null ? { ok: false, status: 500 } : { ok: true, arrayBuffer: async () => new TextEncoder().encode(corpo).buffer, text: async () => corpo };
+  };
+  const r = { status: 200, cache: "" }, log = console.error; console.error = () => {};
+  try { await noticias({ query: q }, { status(s) { r.status = s; return this; }, json(c) { r.corpo = c; }, setHeader(k, v) { r.cache = v; } }); }
+  finally { globalThis.fetch = original; console.error = log; }
+  return r;
+};
+test("a palavra 'má' não é confundida com a sigla MA", async () => {
+  const r = await pedido({ q: "Maranhão" }, u => u.includes("imirante.com/rss") ? rss(item("Uma má notícia para o mercado", "https://e.com/x") + item("Obra avança no MA", "https://e.com/y")) : null);
+  assert.deepEqual(r.corpo.noticias.map(n => n.titulo), ["Obra avança no MA"]);
+});
+test("a busca reserva do Google não some no fim quando há fontes extras", async () => {
+  const antes = m => new Date(Date.now() - m * 60000).toUTCString();
+  const muitas = n => rss(Array.from({ length: 6 }, (_, i) => item(`${n} ${i}`, `https://e.com/${n}${i}`, antes(120 + i))).join(""));
+  const r = await pedido({ q: "Brasil" }, u => u.includes("news.google.com") ? rss(item("Do Google agora", "https://e.com/g", antes(1))) : u.includes("bing.com") ? null : /agenciabrasil|folha|cnnbrasil/.test(u) ? muitas(new URL(u).host) : null);
+  assert.equal(r.corpo.noticias[0].titulo, "Do Google agora");
+});
+test("data no futuro não fica presa no topo", () => {
+  assert.equal(lerFeed(rss(item("Do futuro", "https://e.com/f", new Date(Date.now() + 5 * 3600e3).toUTCString())), "T").length, 0);
+});
+test("a conferência das fontes é guardada em cache, para não repetir 15 buscas a cada toque", async () => {
+  const r = await pedido({ diag: "fontes" }, () => rss(""));
+  assert.match(r.cache, /s-maxage=\d+/);
+});

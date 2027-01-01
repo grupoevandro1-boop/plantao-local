@@ -44,7 +44,7 @@ export function lerFeed(xml, fonte) {
       || bruto.match(/<imagem-destaque>\s*(https:[^<\s]+)/i) || [])[1] || "").replace(/^http:/, "https:");
     const d = new Date(tag(x, "pubDate") || tag(x, "dc:date"));
     return { titulo: tag(x, "title"), fonte, url: tag(x, "link"), imagem, data: isNaN(d) ? "" : d.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }), t: +d };
-  }).filter(n => n.titulo && /^https?:\/\//.test(n.url) && Date.now() - n.t < 3 * 864e5);
+  }).filter(n => n.titulo && /^https?:\/\//.test(n.url) && Date.now() - n.t < 3 * 864e5 && n.t - Date.now() < 15 * 60000); // data no futuro é erro do feed
 }
 
 // Alguns veículos publicam em ISO-8859-1; respeitar isso evita acentos quebrados.
@@ -62,7 +62,10 @@ export async function buscarExtras(q, anotar = () => {}) {
   const listas = await Promise.all(fontes.map(async ([url, nome]) => {
     try {
       let l = lerFeed(await baixarFeed(url), nome);
-      if (termos) l = l.filter(n => termos.some(t => tem(n.titulo, t) || (t !== "ma" && tem(n.url, t)) || (t === "ma" && n.url.includes("/ma/"))));
+      if (termos) l = l.filter(n => termos.some(t => t === "ma"
+        // A sigla vale só em maiúsculas: "má notícia" não é Maranhão.
+        ? /(^|[^\p{L}])MA($|[^\p{L}])/u.test(n.titulo) || n.url.includes("/ma/")
+        : tem(n.titulo, t) || tem(n.url, t)));
       return l.sort((a, b) => b.t - a.t).slice(0, 6); // nenhum veículo domina a lista
     } catch (e) { anotar(`${nome}: ${e?.message || e}`); return []; }
   }));
