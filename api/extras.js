@@ -83,13 +83,69 @@ async function horoscopo(signo) {
   return parseHoroscopo(await (await baixar(`https://www.bing.com/news/search?q=${q}&format=rss&setlang=pt-br&cc=br&mkt=pt-BR`, 6000)).text(), signo);
 }
 
-const TIPOS = { cripto: [cripto, 60, 3], moedas: [moedas, 60, 3], bolsa: [bolsa, 60, 6], loterias: [loterias, 600, 4], horoscopo: [horoscopo, 1800, 1] };
+// Os 12 signos do dia: trecho curto de uma matéria publicada HOJE, com fonte e link. Nada é escrito pelo app.
+const diaBR = t => new Date(t).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }); // dd/mm/aaaa
+const NOMEADAS = { ndash: "–", mdash: "—", hellip: "…", rsquo: "’", lsquo: "‘", ldquo: "“", rdquo: "”", aacute: "á", eacute: "é", iacute: "í", oacute: "ó", uacute: "ú", atilde: "ã", otilde: "õ", acirc: "â", ecirc: "ê", ocirc: "ô", agrave: "à", ccedil: "ç", Aacute: "Á" };
+const limpar = s => dec(s.replace(/<[^>]*>/g, " ").replace(/&([a-zA-Z]+);/g, (m, n) => NOMEADAS[n] ?? m)).replace(/\s+/g, " ").trim();
+function trecho(t, max = 90) {
+  const frase = (t.match(/^.{25,}?[.!?](?=\s|$)/) || [t])[0];
+  return frase.length <= max ? frase : frase.slice(0, max).replace(/\s+\S*$/, "") + "…";
+}
+export function extrairSignos(html) {
+  const blocos = [...html.replace(/<(script|style|nav|aside|footer)\b[\s\S]*?<\/\1>/gi, " ").matchAll(/<(h[1-6]|p|li)\b[^>]*>([\s\S]*?)<\/\1>/gi)].map(m => ({ tag: m[1].toLowerCase(), texto: limpar(m[2]) })).filter(b => b.texto);
+  const achados = {};
+  let atual = null;
+  for (const b of blocos) {
+    const n = sem(b.texto).replace(/^[^a-z]+/, "");
+    const signo = Object.keys(SIGNOS).find(k => new RegExp("^(signo de )?" + k + "\\b").test(n));
+    // "Áries: texto" no mesmo parágrafo.
+    const junto = signo && b.texto.match(/^[^:–—]{3,50}?(?:\([^)]*\))?\s*[:–—]\s*(.{60,})$/);
+    if (junto && !/^\(?\d/.test(junto[1])) { achados[signo] ??= trecho(junto[1]); atual = null; continue; }
+    // Título com o nome do signo: o texto é o próximo parágrafo de verdade.
+    if (signo && b.texto.length <= 70) { atual = signo; continue; }
+    if (atual && b.tag === "p" && b.texto.length >= 60) { achados[atual] ??= trecho(b.texto); atual = null; }
+    else if (/^h/.test(b.tag)) atual = null;
+  }
+  return achados;
+}
+const publico = u => { try { const x = new URL(u); return x.protocol === "https:" && x.hostname.includes(".") && !/^[\d.]+$|localhost|\.local$|\.internal$/.test(x.hostname); } catch { return false; } };
+export async function signos(diag = [], agora = Date.now()) {
+  const hoje = diaBR(agora), [d, m] = hoje.split("/");
+  const buscas = ["horóscopo de hoje " + hoje + " todos os signos", "horóscopo do dia previsão para os 12 signos"];
+  const listas = await Promise.all(buscas.map(async q => {
+    try {
+      const xml = await (await baixar(`https://www.bing.com/news/search?q=${encodeURIComponent(q)}&format=rss&setlang=pt-br&cc=br&mkt=pt-BR`)).text();
+      return [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].map(([, x]) => {
+        let url = tag(x, "link");
+        try { url = new URL(url).searchParams.get("url") || url; } catch {}
+        return { titulo: tag(x, "title"), fonte: tag(x, "News:Source"), url: url.replace(/^http:/, "https:"), t: +new Date(tag(x, "pubDate")) };
+      });
+    } catch (e) { falhou(e); diag.push("busca: " + e.message); return []; }
+  }));
+  // Só matéria de hoje: pela data no título ou, sem data no título, pela publicação.
+  const deHoje = n => { const dt = n.titulo.match(/\b(\d{1,2})\/(\d{1,2})\b/); return /hor[oó]scopo|signo/i.test(n.titulo) && (dt ? +dt[1] === +d && +dt[2] === +m : diaBR(n.t) === hoje); };
+  const materias = [...new Map(listas.flat().filter(n => publico(n.url) && deHoje(n)).map(n => [n.url, n])).values()].slice(0, 6);
+  const lidas = await Promise.all(materias.map(async n => {
+    try {
+      const html = (await (await baixar(n.url, 5000)).text()).slice(0, 1500000);
+      const achados = extrairSignos(html);
+      diag.push(new URL(n.url).hostname + ": " + Object.keys(achados).length + " signos");
+      return { ...n, achados, total: Object.keys(achados).length };
+    } catch (e) { falhou(e); diag.push("matéria: " + e.message); return null; }
+  }));
+  const melhor = lidas.filter(Boolean).sort((a, b) => b.total - a.total)[0];
+  if (!melhor || melhor.total < 10) return [];
+  return Object.keys(SIGNOS).filter(k => melhor.achados[k]).map(k => ({ id: k, texto: melhor.achados[k], fonte: melhor.fonte || new URL(melhor.url).hostname, url: melhor.url, dia: hoje }));
+}
+
+const TIPOS = { signos: [() => signos(), 900, 12], cripto: [cripto, 60, 3], moedas: [moedas, 60, 3], bolsa: [bolsa, 60, 6], loterias: [loterias, 600, 4], horoscopo: [horoscopo, 1800, 1] };
 export default async function handler(req, res) {
   const tipo = String(req.query.tipo || "");
   if (!Object.hasOwn(TIPOS, tipo)) return res.status(400).json({ erro: "tipo desconhecido" });
   const signo = String(req.query.signo || "");
   if (tipo === "horoscopo" && !Object.hasOwn(SIGNOS, signo)) return res.status(400).json({ erro: "signo desconhecido" });
   const [fn, segundos, esperado] = TIPOS[tipo];
+  if (tipo === "signos" && req.query.diag) { const motivos = []; const l = await signos(motivos); res.setHeader("Cache-Control", "no-store"); return res.status(200).json({ signos: l.length, motivos, amostra: l.slice(0, 2) }); }
   let itens = [];
   try { itens = await fn(signo); } catch (e) { falhou(e); }
   if (!itens.length) { res.setHeader("Cache-Control", "no-store"); return res.status(502).json({ erro: "fonte indisponivel" }); }

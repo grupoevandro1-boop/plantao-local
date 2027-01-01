@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import noticias, { parse, parseBing, parseG1 } from "../api/noticias.js";
-import extras, { parseHoroscopo } from "../api/extras.js";
+import extras, { parseHoroscopo, extrairSignos, signos } from "../api/extras.js";
 
 const hoje = () => new Date().toUTCString();
 const rss = itens => `<rss><channel>${itens}</channel></rss>`;
@@ -42,4 +42,20 @@ test("horóscopo não confunde a moeda libra nem o Leão do imposto com signo", 
   assert.equal(parseHoroscopo(rss(item("Libra sobe", "Previsão para a moeda") + item("Leão do imposto", "Previsão da Receita")), "libra").length, 0);
   assert.equal(parseHoroscopo(rss(item("Leão do imposto", "Previsão da Receita")), "leao").length, 0);
   assert.equal(parseHoroscopo(rss(item("Horóscopo de Libra hoje", "signo")), "libra").length, 1);
+});
+
+test("12 signos: lê título + parágrafo ou 'Signo: texto', e só de matéria de hoje", async t => {
+  const nomes = ["Áries","Touro","Gêmeos","Câncer","Leão","Virgem","Libra","Escorpião","Sagitário","Capricórnio","Aquário","Peixes"];
+  const corpo = nomes.map((n, i) => i < 6 ? `<h2>${n} (21/03 a 20/04)</h2><p>Dia bom para ${n}: organize os planos e converse com calma em casa. Outra frase.</p>` : `<p><strong>${n}</strong>: um dia para cuidar da saúde, rever gastos e ouvir quem está por perto com atenção.</p>`).join("");
+  const a = extrairSignos(corpo);
+  assert.equal(Object.keys(a).length, 12);
+  assert.match(a.aries, /^Dia bom para Áries/);
+  assert.ok(Object.values(a).every(x => x.length <= 91));
+  const agora = Date.parse("2027-01-01T12:00:00-03:00");
+  const item = (titulo, url) => `<item><title>${titulo}</title><link>${url}</link><pubDate>${new Date(agora).toUTCString()}</pubDate><News:Source>Jornal T</News:Source></item>`;
+  let titulo = "Horóscopo do dia (01/01)";
+  t.mock.method(globalThis, "fetch", async u => ({ ok: true, text: async () => u.includes("bing") ? `<rss>${item(titulo, "https://jornal.exemplo/h")}</rss>` : corpo }));
+  assert.equal((await signos([], agora)).length, 12);
+  titulo = "Horóscopo do dia (31/12)";
+  assert.equal((await signos([], agora)).length, 0, "matéria de ontem não pode aparecer");
 });

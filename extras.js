@@ -67,14 +67,28 @@
   const chamadas = { resumo: "carregando…", cripto: "carregando…", bolsa: "carregando…", moedas: "carregando…", loterias: "carregando…" };
   const ROTULOS = [["resumo", "1 MIN", "#e11d48"], ["cripto", "CRIPTO", "#f59e0b", "#111827"], ["bolsa", "BOLSA", "#10b981", "#062b1f"], ["moedas", "CÂMBIO", "#2563eb"], ["loterias", "LOTERIAS", "#7c3aed"], ["horoscopo", "HORÓSCOPO", "#be185d"], ["salvas", "LER DEPOIS", "#475569"]];
   let grupos = [];
+  // Previsões do dia dos 12 signos (trechos de matéria publicada hoje).
+  const diaBR = () => new Date().toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
+  let previsoes = ler("nd_x_signos", null), buscouSignos = false;
+  const doDia = () => previsoes?.dia === diaBR() ? previsoes.itens : [];
+  async function atualizarSignos() {
+    try {
+      const j = await buscar("api/extras?tipo=signos");
+      const itens = (j.itens || []).filter(i => i.dia === diaBR() && i.texto && https(i.url));
+      if (itens.length) { previsoes = { dia: diaBR(), itens }; gravar("nd_x_signos", previsoes); }
+    } catch (e) { window.anotar?.("nd_x_signos: " + e.message); }
+    buscouSignos = true; desenharFaixa();
+  }
   function desenharFaixa() {
-    const s = SIGNOS.find(x => x[0] === meu), n = salvas().length;
-    const texto = { ...chamadas, horoscopo: s ? s[2] + " " + s[1] + " ★ ver hoje" : "escolha seu signo", salvas: n ? n + (n === 1 ? " notícia salva" : " notícias salvas") : "suas notícias salvas" };
+    const n = salvas().length, lista = doDia();
+    // Meu signo primeiro, depois os outros.
+    const ordem = [...SIGNOS].sort((a, b) => (b[0] === meu) - (a[0] === meu));
+    const texto = { ...chamadas, salvas: n ? n + (n === 1 ? " notícia salva" : " notícias salvas") : "suas notícias salvas" };
     if (!grupos.length) {
       grupos = [0, 1].map(copia => {
-        const g = E("div", { className: "x-grupo" }, ...ROTULOS.map(([id, nome, cor, letra]) => {
-          const b = E("button", { type: "button", className: "x-item", onclick: () => abrir(id) }, E("b", { textContent: nome }), E("span"));
-          b.dataset.id = id; b.style.setProperty("--x-cor", cor); if (letra) b.style.setProperty("--x-letra", letra); if (copia) b.tabIndex = -1;
+        const g = E("div", { className: "x-grupo" }, ...ROTULOS.flatMap(r => r[0] === "horoscopo" ? SIGNOS.map((_, n) => [r[0], r[1], r[2], r[3], n]) : [r]).map(([id, nome, cor, letra, posicao]) => {
+          const b = E("button", { type: "button", className: "x-item", onclick: () => { abrir(id); if (id === "horoscopo") { visto = b.dataset.signo; desenhar(); } } }, E("b", { textContent: nome }), E("span"));
+          b.dataset.id = id; if (posicao !== undefined) b.dataset.n = posicao; b.style.setProperty("--x-cor", cor); if (letra) b.style.setProperty("--x-letra", letra); if (copia) b.tabIndex = -1;
           return b;
         }));
         if (copia) g.setAttribute("aria-hidden", "true");
@@ -85,7 +99,13 @@
       faixa.replaceChildren(E("div", { className: "x-jan" }, E("div", { className: "x-trilho" }, ...grupos)), pausa);
     }
     // Atualiza só os textos, para a rolagem não voltar ao começo.
-    for (const g of grupos) for (const b of g.children) b.lastChild.textContent = texto[b.dataset.id];
+    for (const g of grupos) for (const b of g.children) {
+      if (b.dataset.id !== "horoscopo") { b.lastChild.textContent = texto[b.dataset.id]; continue; }
+      const [k, nome, simbolo] = ordem[b.dataset.n], p = lista.find(i => i.id === k);
+      b.dataset.signo = k;
+      b.firstChild.textContent = simbolo + " " + nome.toUpperCase() + (k === meu ? " ★" : "");
+      b.lastChild.textContent = p ? p.texto + " (" + p.fonte + ")" : buscouSignos ? "previsão de hoje indisponível" : "carregando…";
+    }
     const largura = grupos[0].scrollWidth;
     if (largura) faixa.style.setProperty("--x-dur", Math.round(largura / 40) + "s"); // 40 px por segundo: leitura confortável
   }
@@ -277,6 +297,8 @@
         const k = sig[0];
         partes.push(E("div", { className: "x-linha" }, E("h3", { textContent: sig[2] + " " + sig[1] }),
           E("button", { type: "button", textContent: k === meu ? "★ Meu signo (remover)" : "☆ Marcar como meu signo", onclick: () => { meu = k === meu ? null : k; gravar("nd_signo", meu); desenharFaixa(); desenhar(); } })));
+        const p = doDia().find(i => i.id === k);
+        if (p) partes.push(E("div", { className: "card" }, E("strong", { textContent: "Previsão de hoje, " + p.dia }), E("div", { textContent: p.texto }), E("div", { className: "meta", textContent: "Trecho de " + p.fonte }), E("a", { href: p.url, target: "_blank", rel: "noopener noreferrer", textContent: "Ler a previsão completa" })));
         let lista = [], em = 0, velho = false;
         try { const j = await buscar("api/extras?tipo=horoscopo&signo=" + k); lista = j.itens; em = j.em; gravar("nd_x_h_" + k, { em, lista }); }
         catch { const v = ler("nd_x_h_" + k, null); if (v && Date.now() - v.em < 36 * 36e5) { lista = v.lista; em = v.em; velho = true; } }
@@ -307,5 +329,9 @@
   setInterval(() => { if (painel.open && !document.hidden && ["cripto", "bolsa", "moedas", "loterias"].includes(atual)) desenhar(true); }, 60000);
   desenharFaixa();
   atualizarChamadas();
+  atualizarSignos();
   setInterval(() => { if (!document.hidden) atualizarChamadas(); }, 60000);
+  // Busca de novo a cada 15 min, e logo que o dia muda.
+  let diaPedido = diaBR(), pedidoEm = Date.now();
+  setInterval(() => { if (document.hidden || (diaBR() === diaPedido && Date.now() - pedidoEm < 9e5)) return; diaPedido = diaBR(); pedidoEm = Date.now(); atualizarSignos(); }, 60000);
 })();
