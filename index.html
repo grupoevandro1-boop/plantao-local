@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" href="icon-192.png?v=2">
+<link rel="apple-touch-icon" href="icon-192.png?v=2">
 <meta name="theme-color" content="#06122b">
 <style>body{margin:0}[hidden]{display:none!important}</style>
 <title>Notícias Diárias</title>
@@ -185,10 +185,10 @@ header .agora{text-shadow:none}
 </style>
 </head>
 <body>
-<div id="abertura" aria-hidden="true"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="ab" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#1ea7ff"/><stop offset="1" stop-color="#1246d6"/></linearGradient></defs><circle cx="50" cy="50" r="48" fill="url(#ab)"/><text x="50" y="65" text-anchor="middle" font-family="Inter,sans-serif" font-weight="900" font-style="italic" font-size="42" letter-spacing="-3" fill="#fff">ND</text><path d="M8 70Q50 92 94 48" stroke="#ff2e43" stroke-width="7" fill="none" stroke-linecap="round"/></svg><strong>NOTÍCIAS<span>DIÁRIAS</span></strong><em>Informação que chega primeiro até você.</em><i></i></div>
+<div id="abertura" aria-hidden="true"><svg viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="ab" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#123a7a"/><stop offset="1" stop-color="#06122b"/></linearGradient></defs><rect width="200" height="200" rx="46" fill="url(#ab)"/><rect x="1.5" y="1.5" width="197" height="197" rx="45" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="3"/><path d="M38 150V52h25l40 58V52h24v98h-24L62 91v59z" fill="#fff"/><path d="M143 76a18 18 0 0 1 0 28M158 60a40 40 0 0 1 0 60" fill="none" stroke="#ff2e43" stroke-width="12" stroke-linecap="round"/><rect x="38" y="164" width="89" height="9" rx="4.5" fill="#2fb0ff"/></svg><strong>NOTÍCIAS<span>DIÁRIAS</span></strong><em>Informação que chega primeiro até você.</em><i></i></div>
 <script>(()=>{const a=document.getElementById("abertura");let visto=false;try{visto=sessionStorage.getItem("abertura");sessionStorage.setItem("abertura","1")}catch{}
 if(visto)return a.remove();a.onclick=()=>a.remove();setTimeout(()=>a.remove(),2700)})()</script>
-<header><div id="fundo" aria-hidden="true"></div><div class="w"><h1 class="marca"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="nd" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#1ea7ff"/><stop offset="1" stop-color="#1246d6"/></linearGradient></defs><circle cx="50" cy="50" r="48" fill="url(#nd)"/><text x="50" y="65" text-anchor="middle" font-family="Inter,sans-serif" font-weight="900" font-style="italic" font-size="42" letter-spacing="-3" fill="#fff">ND</text><path d="M8 70Q50 92 94 48" stroke="#ff2e43" stroke-width="7" fill="none" stroke-linecap="round"/></svg><span>NOTÍCIAS<small>DIÁRIAS</small></span></h1>
+<header><div id="fundo" aria-hidden="true"></div><div class="w"><h1 class="marca"><svg viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="nd" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#123a7a"/><stop offset="1" stop-color="#06122b"/></linearGradient></defs><rect width="200" height="200" rx="46" fill="url(#nd)"/><rect x="1.5" y="1.5" width="197" height="197" rx="45" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="3"/><path d="M38 150V52h25l40 58V52h24v98h-24L62 91v59z" fill="#fff"/><path d="M143 76a18 18 0 0 1 0 28M158 60a40 40 0 0 1 0 60" fill="none" stroke="#ff2e43" stroke-width="12" stroke-linecap="round"/><rect x="38" y="164" width="89" height="9" rx="4.5" fill="#2fb0ff"/></svg><span>NOTÍCIAS<small>DIÁRIAS</small></span></h1>
 <form class="busca" id="busca"><input id="cidade" list="lista" placeholder="Buscar cidade (ex.: Bacabal)" aria-label="Cidade"><datalist id="lista"></datalist><button class="red">Ver</button></form>
 <p class="slogan">Informação que chega primeiro até você.</p>
 <div class="hoje" id="hoje"></div>

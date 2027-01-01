@@ -231,16 +231,18 @@
     const fundo = c.createLinearGradient(0, 0, 0, 1350);
     fundo.addColorStop(0, "#14418a"); fundo.addColorStop(1, "#06122b");
     c.fillStyle = fundo; c.fillRect(0, 0, 1080, 1350);
-    // Logo ND (mesmo desenho do cabeçalho).
-    c.save(); c.translate(80, 80); c.scale(1.8, 1.8);
-    const g = c.createLinearGradient(0, 0, 100, 100);
-    g.addColorStop(0, "#1ea7ff"); g.addColorStop(1, "#1246d6");
-    c.fillStyle = g; c.beginPath(); c.arc(50, 50, 48, 0, 7); c.fill();
-    c.fillStyle = "#fff"; c.textAlign = "center"; c.font = "italic 900 42px Inter, sans-serif"; c.fillText("ND", 50, 65);
-    c.strokeStyle = "#ff2e43"; c.lineWidth = 7; c.lineCap = "round"; c.stroke(new Path2D("M8 70Q50 92 94 48"));
+    // Logo "Sinal ao vivo" (mesmo desenho do cabeçalho).
+    c.save(); c.translate(80, 80); c.scale(0.9, 0.9);
+    const g = c.createLinearGradient(0, 0, 200, 200);
+    g.addColorStop(0, "#123a7a"); g.addColorStop(1, "#06122b");
+    const q = new Path2D(); q.roundRect ? q.roundRect(0, 0, 200, 200, 46) : q.rect(0, 0, 200, 200);
+    c.fillStyle = g; c.fill(q); c.strokeStyle = "rgba(255,255,255,.22)"; c.lineWidth = 3; c.stroke(q);
+    c.fillStyle = "#fff"; c.fill(new Path2D("M38 150V52h25l40 58V52h24v98h-24L62 91v59z"));
+    c.strokeStyle = "#ff2e43"; c.lineWidth = 12; c.lineCap = "round"; c.stroke(new Path2D("M143 76a18 18 0 0 1 0 28M158 60a40 40 0 0 1 0 60"));
+    c.fillStyle = "#2fb0ff"; c.fillRect(38, 164, 89, 9);
     c.restore();
     c.textAlign = "left"; c.fillStyle = "#fff"; c.font = "900 54px Inter, sans-serif";
-    c.fillText("NOTÍCIAS", 300, 160); c.fillStyle = "#ff5263"; c.fillText("DIÁRIAS", 300, 222);
+    c.fillText("NOTÍCIAS", 300, 160); c.fillStyle = "#2fb0ff"; c.fillText("DIÁRIAS", 300, 222);
     let tam = 78, linhas;
     do { c.font = "800 " + tam + "px Inter, sans-serif"; linhas = quebrar(c, n.titulo, 920); tam -= 4; } while (linhas.length * (tam + 4) * 1.25 > 720 && tam > 36);
     c.fillStyle = "#fff";
