@@ -65,3 +65,14 @@ test("a conferência das fontes é guardada em cache, para não repetir 15 busca
   const r = await pedido({ diag: "fontes" }, () => rss(""));
   assert.match(r.cache, /s-maxage=\d+/);
 });
+
+const feedMA = u => u.includes("g1/ma/maranhao") ? rss([1, 2, 3, 4, 5, 6, 7].map(i => item(`Previsão do tempo hoje para Bacabal ${i} (MA): sol`, `https://g1.globo.com/ma/maranhao/p${i}`)).join("") + item("Estrada é interditada", "https://g1.globo.com/ma/maranhao/n1"))
+  : u.includes("imirante.com/rss") ? rss(item("Receita de pão caseiro", "https://imirante.com/culinaria/sao-luis/2027/r") + item("Frango com quiabo", "https://imirante.com/culinaria/maranhao/2027/f")) : null;
+test("no Estado, receita e previsão por cidade não ocupam o lugar das notícias", async () => {
+  const r = await pedido({ q: "Maranhão" }, feedMA);
+  assert.deepEqual(r.corpo.noticias.map(n => n.titulo), ["Estrada é interditada"]);
+});
+test("na Cidade, a previsão da própria cidade continua aparecendo", async () => {
+  const r = await pedido({ q: "Bacabal Maranhão" }, feedMA);
+  assert.ok(r.corpo.noticias.some(n => n.titulo.startsWith("Previsão do tempo")));
+});

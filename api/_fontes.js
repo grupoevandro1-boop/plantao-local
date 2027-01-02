@@ -26,7 +26,7 @@ export function escolher(q) {
   if (local === "Brasil") return { fontes: NOVAS_FONTES.brasil[cat] || [] };
   if (cat !== "Tudo") return { fontes: [] };
   if (local === "notícias internacionais") return { fontes: NOVAS_FONTES.mundo };
-  if (local === "Maranhão") return { fontes: NOVAS_FONTES.maranhao, termos: ["maranhao", "ma", "sao-luis", "imperatriz"] };
+  if (local === "Maranhão") return { fontes: NOVAS_FONTES.maranhao, termos: ["maranhao", "ma", "sao-luis", "imperatriz"], estado: true };
   // Cidade do Maranhão: só entra a matéria que cita a cidade.
   if (local.endsWith(" Maranhão")) return { fontes: NOVAS_FONTES.maranhao, termos: [slug(local.slice(0, -9))] };
   return { fontes: [] };
@@ -58,10 +58,13 @@ async function baixarFeed(url) {
 }
 
 export async function buscarExtras(q, anotar = () => {}) {
-  const { fontes, termos } = escolher(q);
+  const { fontes, termos, estado } = escolher(q);
   const listas = await Promise.all(fontes.map(async ([url, nome]) => {
     try {
-      let l = lerFeed(await baixarFeed(url), nome);
+      // Receita não é notícia. O filtro vem antes do limite por veículo.
+      let l = lerFeed(await baixarFeed(url), nome).filter(n => !n.url.includes("/culinaria/"));
+      // No Estado, dezenas de previsões "para cada cidade" esconderiam as notícias.
+      if (estado) l = l.filter(n => !/^previsão do tempo hoje para /i.test(n.titulo));
       if (termos) l = l.filter(n => termos.some(t => t === "ma"
         // A sigla vale só em maiúsculas: "má notícia" não é Maranhão.
         ? /(^|[^\p{L}])MA($|[^\p{L}])/u.test(n.titulo) || n.url.includes("/ma/")
