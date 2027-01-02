@@ -1,4 +1,4 @@
-const C="nd-v5";
+const C="nd-v6";
 self.addEventListener("install",()=>self.skipWaiting());
 // Apaga só o cache antigo do próprio app (cópias de páginas e respostas), nada que a pessoa salvou.
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(l=>Promise.all(l.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
