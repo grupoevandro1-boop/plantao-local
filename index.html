@@ -269,15 +269,11 @@ function card(n){const lk=!!likes[n.id],[ic,c1,c2]=CAPA[n.cat]||["news","#1d4ea8
   /^https:\/\//.test(n.url||"")?el("a",{href:n.url,target:"_blank",rel:"noopener",textContent:"Ler matéria original"}):"",list,f)}
 let timer,playing=false;
 function stop(){playing=false;clearTimeout(timer);window.speechSynthesis?.cancel()}
-function jornal(box){const items=filtered(),line=el("div",{className:"lower",textContent:"Toque em começar para ouvir as manchetes."});let i=0;
- const next=()=>{if(!playing)return;if(i>=items.length){line.textContent="Fim desta edição.";playing=false;return}
-  const it=items[i++],t=it.t+(it.d?". "+it.d:"");line.textContent=t;let done=false;const go=()=>{if(done)return;done=true;clearTimeout(timer);timer=setTimeout(next,700)};
-  if(window.speechSynthesis){const u=new SpeechSynthesisUtterance(t);u.lang="pt-BR";u.onend=go;speechSynthesis.speak(u);timer=setTimeout(go,5000+t.length*110)}else timer=setTimeout(go,4000)};
- box.append(el("section",{className:"studio"},el("h2",{textContent:"Jornal de "+(tab==="Cidade"?city[0]:tab)}),line,el("div",{className:"row"},el("button",{className:"red",textContent:"Começar",onclick(){stop();playing=true;i=0;if(!items.length){line.textContent="Ainda não há notícias aqui. Tente a aba Brasil.";return}next()}}),el("button",{textContent:"Parar",onclick(){stop();line.textContent="Jornal parado."}}))))}
 let page="Início";
 const auto=()=>{if(mode==="site"&&page!=="Termos"&&!cache[key()]&&!busy[key()]&&!erro[key()])fetchNews()};
 function chips(list,cur,set){return el("div",{className:"chips"},...list.map(x=>{const b=el("button",{textContent:x,onclick(){stop();set(x);render();auto()}});b.setAttribute("aria-pressed",x===cur);return b}))}
 function render(){const v=$("#view");v.textContent="";
+ window.jornalVideos?.(page==="Jornal");
  $("#hoje").replaceChildren(new Date().toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"}).replace(/^./,x=>x.toUpperCase()),el("b",{textContent:"Para você"}),el("div",{className:"agora",id:"agora"}));
  mostrarClima();
  $("#local").textContent=city.filter(Boolean).join(" - ");
@@ -285,8 +281,8 @@ function render(){const v=$("#view");v.textContent="";
  tarja();
  $("#nav").replaceChildren(...["Início","Jornal","Publicar","Salvas"].map(p=>{const b=el("button",{onclick(){stop();page=p;$("#status").textContent="";render();auto();scrollTo(0,0)}});b.append(icon({"Início":"home",Jornal:"play",Publicar:"plus",Salvas:"pin"}[p]),p==="Salvas"?"Cidades":p);b.setAttribute("aria-current",p===page);return b}));
  $("#favs").replaceChildren(...favs.map(f=>el("button",{textContent:f.filter(Boolean).join(" - "),onclick(){pick(f)}})));
- $("#aviso").textContent=mode==="site"?"Notícias reunidas de g1, Agência Brasil, Folha de S.Paulo, CNN Brasil, InfoMoney, BBC News Brasil, ONU News, Imirante, O Imparcial e das buscas do Bing e do Google Notícias. Clima: Open-Meteo.com. Fotos ilustrativas: Wikimedia Commons. Confira sempre na fonte. Comentários e envios ficam só neste aparelho.":mode==="ia"?"Notícias buscadas na web por IA; pode haver erros, confira na fonte. Comentários e envios ficam só neste aparelho.":"Sem conexão com fontes: as notícias são exemplos inventados.";
- if(page==="Termos"){v.append(el("div",{className:"card"},el("h3",{textContent:"Termos e privacidade"}),el("p",{textContent:"Comentar e publicar é só para maiores de 18 anos."}),el("p",{textContent:"Comentários, envios e favoritas ficam guardados neste aparelho. Para apagar, limpe os dados do site no navegador."}),el("p",{textContent:"A localização só é usada quando você toca em GPS, para achar sua cidade. Ela pode ser enviada a um serviço de mapas e de clima, e não é mostrada a outras pessoas."}),el("p",{textContent:"As notícias pertencem aos veículos citados. Confira a matéria original."}),el("button",{className:"red",textContent:"Tenho 18 anos ou mais e aceito",onclick(){save("maior",true);page=antes;antes="Início";render()}})));return}
+ $("#aviso").textContent=mode==="site"?"Notícias reunidas de g1, Agência Brasil, Folha de S.Paulo, CNN Brasil, InfoMoney, BBC News Brasil, ONU News, Imirante, O Imparcial e das buscas do Bing e do Google Notícias. Clima: Open-Meteo.com. Fotos ilustrativas: Wikimedia Commons. Vídeos: canais oficiais no YouTube. Confira sempre na fonte. Comentários e envios ficam só neste aparelho.":mode==="ia"?"Notícias buscadas na web por IA; pode haver erros, confira na fonte. Comentários e envios ficam só neste aparelho.":"Sem conexão com fontes: as notícias são exemplos inventados.";
+ if(page==="Termos"){v.append(el("div",{className:"card"},el("h3",{textContent:"Termos e privacidade"}),el("p",{textContent:"Comentar e publicar é só para maiores de 18 anos."}),el("p",{textContent:"Comentários, envios e favoritas ficam guardados neste aparelho. Para apagar, limpe os dados do site no navegador."}),el("p",{textContent:"Na tela Jornal, as imagens e os vídeos vêm do YouTube, que pode registrar o acesso conforme as regras dele."}),el("p",{textContent:"A localização só é usada quando você toca em GPS, para achar sua cidade. Ela pode ser enviada a um serviço de mapas e de clima, e não é mostrada a outras pessoas."}),el("p",{textContent:"As notícias pertencem aos veículos citados. Confira a matéria original."}),el("button",{className:"red",textContent:"Tenho 18 anos ou mais e aceito",onclick(){save("maior",true);page=antes;antes="Início";render()}})));return}
  if(page==="Publicar"){const t=el("input",{id:"pt",placeholder:"O que aconteceu? (título)",required:true,ariaLabel:"Título"}),d=el("textarea",{id:"pd",rows:4,placeholder:"Conte onde e quando",required:true,ariaLabel:"Detalhes"});
   const f=el("form",{className:"card"},el("h3",{textContent:"Repórter Cidadão em "+city[0]}),t,d,el("button",{className:"red",textContent:"Salvar neste aparelho"}),el("div",{className:"meta",textContent:"Nesta demonstração o envio não sai do seu aparelho."}));
   t.value=rascunho.t;d.value=rascunho.d;f.oninput=()=>{rascunho={t:t.value,d:d.value}};
@@ -294,7 +290,7 @@ function render(){const v=$("#view");v.textContent="";
  if(page==="Salvas"){v.append(el("div",{className:"card"},el("h3",{textContent:"Escolha uma cidade"}),el("div",{className:"row"},...C.map(c=>el("button",{textContent:c[0]+" - "+c[1],onclick(){pick(c.slice(0,2))}})))));return}
  v.append(chips(["Cidade","Estado","Brasil","Mundo"],tab,x=>tab=x),chips(CATS,cat,x=>cat=x));
  if(page==="Início")destaques(v);
- if(page==="Jornal"){if(mode!=="exemplo"&&!cache[key()]){v.append(el("button",{className:"red",textContent:busy[key()]?"Buscando…":"Buscar notícias para o jornal",onclick:fetchNews}))}jornal(v);return}
+ if(page==="Jornal")return;
  const k=key(),items=filtered();
  if(mode!=="exemplo"){if(busy[k])v.append(el("div",{className:"card",textContent:"Buscando notícias reais… pode levar um minuto."}));
   else{if(erro[k])v.append(el("div",{className:"card",textContent:erro[k]}));
@@ -411,6 +407,7 @@ render();start();
 <link rel="stylesheet" href="botoes.css">
 <script src="extras.js" defer></script>
 <script src="mais.js" defer></script>
+<script src="jornal.js" defer></script>
 <script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
 </body>
 </html>

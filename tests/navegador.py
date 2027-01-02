@@ -54,7 +54,7 @@ with sync_playwright() as p:
             ok(f"busca {q} {w}", pg.inner_text("#local") == esperado)
         if pg.locator("#fav").is_visible():
             pg.click("#fav"); ok("favoritar", pg.inner_text("#fav") == "Remover das favoritas"); pg.click("#fav")
-        for n in ("Jornal", "Começar", "Parar", "Cidades", "Publicar"): botao(pg, n).click(); pg.wait_for_timeout(80)
+        for n in ("Jornal", "Cidades", "Publicar"): botao(pg, n).click(); pg.wait_for_timeout(80)
         pg.fill("#pt", "Meu relato"); pg.fill("#pd", "Aqui perto"); botao(pg, "Salvar neste aparelho").click()
         botao(pg, "Tenho 18 anos ou mais e aceito").click()
         ok(f"texto do relato não se perde ao aceitar os termos {w}", pg.locator("#pt").count() == 1 and pg.input_value("#pt") == "Meu relato" and pg.input_value("#pd") == "Aqui perto")
