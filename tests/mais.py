@@ -1,5 +1,9 @@
 """Testes dos serviços extras, com dados SIMULADOS. Rode com: python3 tests/mais.py"""
-import json, sys, time
+import json, os, sys, time
+from datetime import datetime
+os.environ["TZ"] = "America/Fortaleza"; time.tzset()
+# Data fixa: navegador e dados simulados usam o mesmo "hoje".
+AGORA = datetime.fromisoformat("2027-01-01T12:00:00-03:00").timestamp()
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 RAIZ = Path(__file__).resolve().parent.parent
@@ -15,17 +19,17 @@ with sync_playwright() as p:
             u = r.request.url
             def js(o): r.fulfill(body=json.dumps(o), content_type="application/json", headers={"access-control-allow-origin": "*"})
             if st["fora"] and ("api/" in u or "open-meteo" in u): return r.fulfill(status=502, body="{}")
-            if "api/mais" in u: return js({"itens": [{"liga": "Liga T", "casa": "Time A", "fora": "Time B", "placar": "1 x 0", "inicio": int(time.time()*1000), "situacao": "Encerrado"}], "falharam": []})
-            if "tipo=signos" in u: return js({"itens": [{"id": k, "texto": "TESTE previsão de " + k, "fonte": "Jornal T", "url": "https://ex.com/h", "dia": time.strftime("%d/%m/%Y")} for k in "aries touro gemeos cancer leao virgem libra escorpiao sagitario capricornio aquario peixes".split()]})
-            if "api/extras" in u: return js({"em": int(time.time()*1000), "itens": [{"id": "lotofacil", "nome": "Lotofácil", "concurso": 1, "data": "29/12/2026", "dezenas": ["01"], "acumulou": False, "premio": 1, "proximo": "30/12/2026", "fonte": "T"}, {"id": "quina", "nome": "Quina", "concurso": 2, "data": "x", "dezenas": ["02"], "acumulou": True, "premio": 1, "proximo": "01/01/2099", "fonte": "T"}]})
+            if "api/mais" in u: return js({"itens": [{"liga": "Liga T", "casa": "Time A", "fora": "Time B", "placar": "1 x 0", "inicio": int(AGORA*1000), "situacao": "Encerrado"}], "falharam": []})
+            if "tipo=signos" in u: return js({"itens": [{"id": k, "texto": "TESTE previsão de " + k, "fonte": "Jornal T", "url": "https://ex.com/h", "dia": time.strftime("%d/%m/%Y", time.localtime(AGORA))} for k in "aries touro gemeos cancer leao virgem libra escorpiao sagitario capricornio aquario peixes".split()]})
+            if "api/extras" in u: return js({"em": int(AGORA*1000), "itens": [{"id": "lotofacil", "nome": "Lotofácil", "concurso": 1, "data": "29/12/2026", "dezenas": ["01"], "acumulou": False, "premio": 1, "proximo": "30/12/2026", "fonte": "T"}, {"id": "quina", "nome": "Quina", "concurso": 2, "data": "x", "dezenas": ["02"], "acumulou": True, "premio": 1, "proximo": "01/01/2099", "fonte": "T"}]})
             if "api/noticias" in u: return js({"ok": True, "noticias": [{"titulo": "TESTE vaga", "fonte": "T", "url": "https://ex.com/v", "data": "31/12/2026", "area": "Brasil"}]})
             if "geocoding" in u: return js({"results": [{"admin1": "São Paulo", "latitude": 1, "longitude": 1}]})
-            if "forecast" in u and "forecast_days=7" in u: return js({"daily": {"time": [time.strftime("%Y-%m-%d", time.localtime(time.time() + i * 86400)) for i in range(7)], "temperature_2m_max": [30]*7, "temperature_2m_min": [20]*7, "precipitation_probability_max": [50]*7, "precipitation_sum": [2.5]*7}})
+            if "forecast" in u and "forecast_days=7" in u: return js({"daily": {"time": [time.strftime("%Y-%m-%d", time.localtime(AGORA + i * 86400)) for i in range(7)], "temperature_2m_max": [30]*7, "temperature_2m_min": [20]*7, "precipitation_probability_max": [50]*7, "precipitation_sum": [2.5]*7}})
             if not u.startswith("https://site.test/"): return r.abort()
             f = RAIZ / (u[18:].split("?")[0] or "index.html")
             r.fulfill(body=f.read_bytes(), content_type=TIPOS.get(f.suffix, "text/plain")) if f.is_file() else r.abort()
-        ctx = nav.new_context(viewport={"width": w, "height": 844}, service_workers="block"); ctx.route("**/*", rota)
-        ctx.clock.set_fixed_time("2027-01-01T12:00:00-03:00")  # o calendário depende da data
+        ctx = nav.new_context(viewport={"width": w, "height": 844}, service_workers="block", timezone_id="America/Fortaleza"); ctx.route("**/*", rota)
+        ctx.clock.set_fixed_time(AGORA * 1000 / 1000)
         pg = ctx.new_page(); erros = []; pg.on("pageerror", lambda e: erros.append(str(e)))
         pg.goto("https://site.test/"); pg.wait_for_timeout(3000)
         pg.screenshot(path=f"/tmp/claude-0/y-home-{w}.png")
