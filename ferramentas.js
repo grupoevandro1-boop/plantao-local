@@ -15,6 +15,8 @@
 .f-painel::backdrop{background:rgba(0,0,0,.6)}.f-painel h2{margin:0 0 10px}.f-painel a{color:var(--accent)}
 .f-painel form{display:flex;gap:8px}.f-painel input{flex:1;min-width:0}.f-item{border-top:1px solid var(--line);padding:10px 0;display:grid;gap:3px;overflow-wrap:anywhere}
 .f-zap{display:inline-flex;align-items:center;font:700 .8rem/1 inherit;font-family:inherit;color:#fff!important;background:#128c4a;border-radius:999px;padding:7px 11px;text-decoration:none}
+.f-painel h3{margin:16px 0 6px}.f-aviso{background:#fff1c2;color:#4a3200;border-radius:10px;padding:10px;font-weight:700}
+.f-cv{display:grid!important;gap:8px}.f-cv input,.f-cv textarea{width:100%;box-sizing:border-box;font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px}.f-painel pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;border:1px solid var(--line);border-radius:10px;padding:10px}
 :root[data-theme="dark"] #view .chips:has(button:nth-child(4):last-child){background:#1c1c1e}
 :root[data-theme="dark"] #view .chips button{color:#a1a1aa}
 :root[data-theme="dark"] #view .chips:has(button:nth-child(4):last-child) button:not([aria-pressed="true"]){color:#b4b4bd}
@@ -61,6 +63,57 @@
     }
   } }, campo, E("button", { textContent: "Buscar" }));
   const busca = painel("Buscar notícia por assunto", form, achados);
+
+  // ---------- Empregos ----------
+  const vagas = E("div", { ariaLive: "polite" });
+  let vagasDe = "";
+  async function buscarVagas() {
+    const [cidade, uf] = (local?.textContent || "").split(" - ");
+    const onde = [cidade, uf === "MA" ? "Maranhão" : uf].filter(Boolean).join(" ");
+    if (onde === vagasDe) return;
+    vagasDe = onde;
+    vagas.replaceChildren(E("p", { textContent: "Buscando notícias de vagas em " + cidade + "…" }));
+    try {
+      const r = await fetch("api/noticias?q=" + encodeURIComponent("vagas de emprego " + onde), { signal: AbortSignal.timeout(20000) });
+      if (!r.ok) throw new Error("status " + r.status);
+      const l = (await r.json()).noticias.filter(n => /^https?:\/\//.test(n.url)).slice(0, 8);
+      if (onde !== vagasDe) return;
+      vagas.replaceChildren(...(l.length ? l.map(n => E("div", { className: "f-item" }, E("a", { href: n.url, target: "_blank", rel: "noopener", textContent: n.titulo }), E("small", { textContent: [n.fonte, n.data].filter(Boolean).join(" · ") }), E("div", {}, zap(n.titulo, n.url)))) : [E("p", { textContent: "Nenhuma notícia recente de vagas para " + cidade + "." })]));
+    } catch (e) {
+      vagasDe = "";
+      vagas.replaceChildren(E("p", { textContent: "Não foi possível buscar as vagas agora. Tente de novo em alguns minutos." }));
+      window.anotar?.("empregos: " + e.message);
+    }
+  }
+  const OFICIAIS = [
+    ["Vagas do Sine (gov.br)", "https://www.gov.br/pt-br/servicos/buscar-emprego-no-sistema-nacional-de-emprego-sine"],
+    ["Carteira de Trabalho Digital", "https://www.gov.br/trabalho-e-emprego/pt-br/servicos/trabalhador/carteira-de-trabalho"],
+    ["Agências do Sine no Maranhão", "https://trabalho.ma.gov.br/agencias-do-sine"],
+    ["Rede de atendimento ao trabalhador no MA", "https://www.gov.br/trabalho-e-emprego/pt-br/canais_atendimento/unidades-de-atendimento/rede-de-atendimento-do-trabalho-no-ma"],
+    ["Sine Municipal de Imperatriz", "https://imperatriz.ma.gov.br/pmi/sine/"],
+    ["Estágio e Jovem Aprendiz (CIEE)", "https://portal.ciee.org.br/quero-uma-vaga/"]];
+
+  // Currículo: o texto é montado no próprio aparelho; nada é guardado nem enviado pelo app.
+  const CAMPOS = [["nome", "Nome completo"], ["contato", "Telefone ou e-mail"], ["cidade", "Cidade e estado"], ["objetivo", "Vaga que procura"], ["escola", "Escolaridade", true], ["experiencia", "Experiência (onde, o que fazia, quanto tempo)", true], ["cursos", "Cursos e habilidades", true]];
+  const entradas = CAMPOS.map(([id, rotulo, longo]) => E(longo ? "textarea" : "input", { id: "f-cv-" + id, placeholder: rotulo, ariaLabel: rotulo, maxLength: longo ? 800 : 100, ...(longo ? { rows: 3 } : {}) }));
+  const pronto = E("div", { ariaLive: "polite" });
+  const curriculo = E("form", { className: "f-cv", onsubmit(ev) {
+    ev.preventDefault();
+    const v = Object.fromEntries(CAMPOS.map(([id], i) => [id, entradas[i].value.trim()]));
+    if (!v.nome || !v.contato) { pronto.replaceChildren(E("p", { textContent: "Preencha pelo menos o nome e o contato." })); return; }
+    const parte = (titulo, t) => t ? "\n\n" + titulo + "\n" + t : "";
+    const texto = v.nome.toUpperCase() + "\n" + [v.cidade, v.contato].filter(Boolean).join(" · ") + parte("OBJETIVO", v.objetivo) + parte("ESCOLARIDADE", v.escola) + parte("EXPERIÊNCIA", v.experiencia) + parte("CURSOS E HABILIDADES", v.cursos);
+    const copiar = E("button", { type: "button", textContent: "Copiar", onclick: () => navigator.clipboard.writeText(texto).then(() => { copiar.textContent = "Copiado"; }).catch(() => { copiar.textContent = "Selecione o texto e copie"; }) });
+    pronto.replaceChildren(E("pre", { textContent: texto }), copiar, " ", E("a", { className: "f-zap", href: "https://wa.me/?text=" + encodeURIComponent(texto), target: "_blank", rel: "noopener", textContent: "Enviar no WhatsApp" }));
+  } }, ...entradas, E("button", { textContent: "Montar currículo" }), pronto);
+
+  const empregos = painel("Empregos",
+    E("p", { className: "f-aviso", textContent: "Cuidado com golpe: vaga de verdade não cobra taxa, curso ou depósito para contratar." }),
+    E("h3", { textContent: "Onde se candidatar" }),
+    ...OFICIAIS.map(([nome, url]) => E("div", { className: "f-item" }, E("a", { href: url, target: "_blank", rel: "noopener", textContent: nome }))),
+    E("h3", { textContent: "Notícias de vagas na sua cidade" }), vagas,
+    E("h3", { textContent: "Montar meu currículo" }),
+    E("p", { textContent: "O texto fica só na tela: o app não guarda nem envia. Não coloque CPF, RG nem dados de banco." }), curriculo);
 
   // ---------- Marés ----------
   const PDF = "https://www.marinha.mil.br/chm/sites/www.marinha.mil.br.chm/files/dados_de_mare/";
@@ -112,6 +165,7 @@
   // ---------- Montagem ----------
   const barra = E("div", { id: "f-barra" },
     E("button", { type: "button", textContent: "🔎 Buscar assunto", onclick: () => { busca.showModal(); campo.focus(); } }),
+    E("button", { type: "button", textContent: "💼 Empregos", onclick: () => { empregos.showModal(); buscarVagas(); } }),
     E("button", { type: "button", textContent: "🌊 Marés", onclick: () => mares.showModal() }),
     botaoTema);
   view.parentNode.insertBefore(alerta, view);
