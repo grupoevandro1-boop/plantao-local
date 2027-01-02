@@ -86,7 +86,7 @@
   // ---------- Alerta de tempo (INMET) ----------
   const alerta = E("div", { id: "f-alerta", hidden: true, role: "status" });
   let cidadeAtual = "", vez = 0;
-  const quandoTexto = s => { const m = s.match(/(\d{4})-(\d\d)-(\d\d)/); return m ? m[3] + "/" + m[2] : ""; };
+  const quandoTexto = s => { const m = s.match(/(\d{4})-(\d\d)-(\d\d)/); const h = s.match(/[ T](\d\d:\d\d)$/); return m ? m[3] + "/" + m[2] + (h ? " às " + h[1] : "") : ""; };
   async function verAlerta() {
     const [cidade, uf] = (local?.textContent || "").split(" - ");
     const meu = ++vez;

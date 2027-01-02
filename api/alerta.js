@@ -3,8 +3,9 @@ const slug = s => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toL
 const PESO = { "grande perigo": 3, "perigo": 2, "perigo potencial": 1 };
 
 export function avisosDaCidade(json, cidade, uf) {
-  const alvo = ` ${slug(cidade)} ${slug(uf)} `, vistos = new Set();
-  const tem = a => ` ${slug(JSON.stringify(a.municipios ?? a.Municipios ?? ""))} `.includes(alvo);
+  // O INMET manda "Cidade - UF (código),Cidade - UF (código)": compara cada nome por inteiro.
+  const alvo = slug(`${cidade} ${uf}`), vistos = new Set();
+  const tem = a => String(a.municipios ?? "").split(",").some(m => slug(m.replace(/\(\d+\)/, "")) === alvo);
   return [["hoje", json?.hoje], ["futuro", json?.futuro]].flatMap(([quando, lista]) => (Array.isArray(lista) ? lista : []).filter(a => tem(a) && !a.encerrado).map(a => ({
     quando,
     id: String(a.id_aviso ?? a.id ?? ""),

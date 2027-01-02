@@ -16,3 +16,10 @@ test("fonte fora do ar dá erro, nunca 'sem alerta'", async t => {
   await alerta({ query: { cidade: "Bacabal", uf: "MA" } }, { status(s) { r.s = s; return this; }, json(c) { r.c = c; }, setHeader() {} });
   assert.equal(r.s, 502); assert.ok(!r.c.avisos);
 });
+
+test("cidade com nome parecido não recebe o aviso de outra", () => {
+  const j = { hoje: [a(9, "Perigo", "Nova Bacabal - MA (2100000),São Luís - MA (2111300)")] };
+  assert.equal(avisosDaCidade(j, "Bacabal", "MA").length, 0);
+  assert.equal(avisosDaCidade(j, "Luís", "MA").length, 0);
+  assert.equal(avisosDaCidade(j, "são luís", "MA").length, 1);
+});

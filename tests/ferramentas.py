@@ -12,7 +12,7 @@ with sync_playwright() as p:
         def rota(r):
             u = r.request.url
             def js(o): r.fulfill(body=json.dumps(o), content_type="application/json")
-            if "api/alerta" in u: return js({"avisos": [{"quando": "hoje", "id": "1", "evento": "TESTE Tempestade", "severidade": "Perigo", "inicio": "2027-01-02", "fim": "2027-01-03"}]})
+            if "api/alerta" in u: return js({"avisos": [{"quando": "hoje", "id": "1", "evento": "TESTE Tempestade", "severidade": "Perigo", "inicio": "2027-01-02 09:00", "fim": "2027-01-03 23:59"}]})
             if "api/noticias" in u: return js({"ok": True, "noticias": [{"titulo": "TESTE notícia", "fonte": "T", "url": "https://ex.com/n", "data": "02/01/2027"}]})
             if "api/" in u: return js({"itens": [], "videos": []})
             if u.startswith("https://site.test/"):
@@ -22,7 +22,7 @@ with sync_playwright() as p:
         ctx = nav.new_context(viewport={"width": w, "height": 844}, service_workers="block", color_scheme="light"); ctx.route("**/*", rota)
         pg = ctx.new_page(); erros = []; pg.on("pageerror", lambda e: erros.append(str(e)))
         pg.goto("https://site.test/"); pg.wait_for_timeout(3000)
-        ok("alerta aparece", "TESTE Tempestade" in pg.inner_text("#f-alerta"))
+        ok("alerta aparece com horário", "TESTE Tempestade" in pg.inner_text("#f-alerta") and "02/01 às 09:00" in pg.inner_text("#f-alerta"))
         ok("whatsapp na notícia", "wa.me/?text=TESTE" in (pg.locator(".post .f-zap").first.get_attribute("href") or ""))
         pg.get_by_role("button", name="Buscar assunto").click()
         d = pg.locator("dialog[open]"); d.locator("input").fill("concurso"); d.get_by_role("button", name="Buscar", exact=True).click(); pg.wait_for_timeout(400)
