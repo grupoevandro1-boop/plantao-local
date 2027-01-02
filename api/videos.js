@@ -36,7 +36,7 @@ export default async function handler(req, res) {
       return [];
     }
   }));
-  const videos = listas.flat().sort((a, b) => b.t - a.t).slice(0, 24);
+  const videos = listas.flat().sort((a, b) => b.t - a.t); // até 6 por canal: nenhum fica de fora
   if (!videos.length) return res.status(502).json({ erro: "fonte indisponivel", situacao });
   res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=600");
   res.status(200).json({ videos, ...(req.query.diag ? { situacao } : {}) });
