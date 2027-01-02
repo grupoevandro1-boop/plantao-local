@@ -3,16 +3,17 @@
 const AB = s => [`https://agenciabrasil.ebc.com.br/rss/${s}/feed.xml`, "Agência Brasil"];
 const IMIRANTE = ["https://imirante.com/rss", "Imirante"], IMPARCIAL = ["https://oimparcial.com.br/feed/", "O Imparcial"];
 const G1MA = ["https://g1.globo.com/rss/g1/ma/maranhao/", "g1 Maranhão"];
+const JP = ["https://jornalpequeno.com.br/feed/", "Jornal Pequeno"];
 
 export const NOVAS_FONTES = {
-  maranhao: [G1MA, IMIRANTE, IMPARCIAL],
+  maranhao: [G1MA, IMIRANTE, IMPARCIAL, JP],
   brasil: {
-    Tudo: [AB("ultimasnoticias"), ["https://feeds.folha.uol.com.br/emcimadahora/rss091.xml", "Folha de S.Paulo"], ["https://admin.cnnbrasil.com.br/feed/", "CNN Brasil"]],
-    Economia: [AB("economia"), ["https://www.infomoney.com.br/feed/", "InfoMoney"], ["https://g1.globo.com/rss/g1/economia/", "g1"]],
-    "Política": [AB("politica"), ["https://g1.globo.com/rss/g1/politica", "g1"]],
+    Tudo: [AB("ultimasnoticias"), ["https://feeds.folha.uol.com.br/emcimadahora/rss091.xml", "Folha de S.Paulo"], ["https://admin.cnnbrasil.com.br/feed/", "CNN Brasil"], ["https://www.metropoles.com/feed", "Metrópoles"], ["https://www.poder360.com.br/feed/", "Poder360"]],
+    Economia: [AB("economia"), ["https://www.infomoney.com.br/feed/", "InfoMoney"], ["https://g1.globo.com/rss/g1/economia/", "g1"], ["https://exame.com/feed/", "Exame"]],
+    "Política": [AB("politica"), ["https://g1.globo.com/rss/g1/politica", "g1"], ["https://congressoemfoco.uol.com.br/feed/", "Congresso em Foco"]],
     "Saúde": [AB("saude")],
   },
-  mundo: [AB("internacional"), ["https://feeds.bbci.co.uk/portuguese/rss.xml", "BBC News Brasil"], ["https://news.un.org/feed/subscribe/pt/news/all/rss.xml", "ONU News"]],
+  mundo: [AB("internacional"), ["https://feeds.bbci.co.uk/portuguese/rss.xml", "BBC News Brasil"], ["https://news.un.org/feed/subscribe/pt/news/all/rss.xml", "ONU News"], ["https://rss.dw.com/rdf/rss-br-all", "DW Brasil"], ["https://www.rfi.fr/br/rss", "RFI Brasil"]],
 };
 const CATS = ["Tudo", "Economia", "Política", "Segurança", "Saúde", "Educação", "Clima e Trânsito", "Esporte"];
 

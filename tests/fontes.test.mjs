@@ -8,11 +8,11 @@ const item = (t, url, quando = new Date().toUTCString(), extra = "") => `<item><
 const rss = i => `<?xml version="1.0" encoding="UTF-8"?><rss><channel>${i}</channel></rss>`;
 
 test("escolhe as fontes certas e ignora pedidos desconhecidos", () => {
-  assert.equal(escolher("Brasil").fontes.length, 3);
-  assert.equal(escolher("Brasil Economia").fontes.length, 3);
+  assert.equal(escolher("Brasil").fontes.length, 5);
+  assert.equal(escolher("Brasil Economia").fontes.length, 4);
   assert.equal(escolher("Brasil Segurança").fontes.length, 0);
-  assert.equal(escolher("notícias internacionais").fontes.length, 3);
-  assert.equal(escolher("Maranhão").fontes.length, 3);
+  assert.equal(escolher("notícias internacionais").fontes.length, 5);
+  assert.equal(escolher("Maranhão").fontes.length, 4);
   assert.deepEqual(escolher("São Luís Maranhão").termos, ["sao-luis"]);
   assert.equal(escolher("São Paulo São Paulo").fontes.length, 0);
   assert.equal(escolher("vagas de emprego e concursos em Bacabal").fontes.length, 0);
@@ -75,4 +75,9 @@ test("no Estado, receita e previsão por cidade não ocupam o lugar das notícia
 test("na Cidade, a previsão da própria cidade continua aparecendo", async () => {
   const r = await pedido({ q: "Bacabal Maranhão" }, feedMA);
   assert.ok(r.corpo.noticias.some(n => n.titulo.startsWith("Previsão do tempo")));
+});
+
+test("feed no formato da DW (RDF) é lido", () => {
+  const x = `<rdf:RDF><channel><items><rdf:Seq/></items></channel><item rdf:about="https://e.com/d"><title>DW ok</title><link>https://e.com/d</link><dc:date>${new Date().toISOString()}</dc:date></item></rdf:RDF>`;
+  assert.deepEqual(lerFeed(x, "DW").map(n => n.titulo), ["DW ok"]);
 });

@@ -1,7 +1,7 @@
 // Tela "Jornal": vídeos e transmissões ao vivo dos telejornais (player do YouTube).
 // Fica fora de #view para que a atualização automática da página não interrompa o vídeo.
 (() => {
-  const CANAIS = [["UCvdwhh_fDyWccR42-rReZLw", "CNN Brasil"], ["UCP391YRAjSOdM_bwievgaZA", "Jovem Pan News"], ["UCuiLR4p6wQ3xLEm15pEn1Xw", "Record News"], ["UC376n347Ob5Lwzq2WGzF1AA", "SBT News"], ["UCSv9d0kQegylHWpP83jWSQg", "TV Brasil"]];
+  const CANAIS = [["UCvdwhh_fDyWccR42-rReZLw", "CNN Brasil"], ["UCP391YRAjSOdM_bwievgaZA", "Jovem Pan News"], ["UCuiLR4p6wQ3xLEm15pEn1Xw", "Record News"], ["UC376n347Ob5Lwzq2WGzF1AA", "SBT News"], ["UCSv9d0kQegylHWpP83jWSQg", "TV Brasil"], ["UCoa-D_VfMkFrCYodrOC9-mA", "Band Jornalismo"], ["UCaGmdJSSiR7fkh2A-c6emsA", "g1"], ["UCLgti7NuK0RuW9wty-fxPjQ", "TV Senado"], ["UCjaWLFTNqLkq3ZY2BJ4NYRg", "CanalGov (governo federal)"]];
   const E = (tag, props, ...filhos) => { const n = Object.assign(document.createElement(tag), props); n.append(...filhos); return n; };
   const estilo = E("style", { textContent: `
 #j-tela{display:grid;gap:14px;min-width:0}#j-tela[hidden]{display:none}#j-tela h2,#j-tela h3{margin:0}
