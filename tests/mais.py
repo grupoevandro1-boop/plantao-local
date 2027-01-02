@@ -25,6 +25,7 @@ with sync_playwright() as p:
             f = RAIZ / (u[18:].split("?")[0] or "index.html")
             r.fulfill(body=f.read_bytes(), content_type=TIPOS.get(f.suffix, "text/plain")) if f.is_file() else r.abort()
         ctx = nav.new_context(viewport={"width": w, "height": 844}, service_workers="block"); ctx.route("**/*", rota)
+        ctx.clock.set_fixed_time("2027-01-01T12:00:00-03:00")  # o calendário depende da data
         pg = ctx.new_page(); erros = []; pg.on("pageerror", lambda e: erros.append(str(e)))
         pg.goto("https://site.test/"); pg.wait_for_timeout(3000)
         pg.screenshot(path=f"/tmp/claude-0/y-home-{w}.png")
